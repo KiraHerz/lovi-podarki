@@ -228,6 +228,7 @@ const catchY=()=>h-Math.min(69,h*.26);
 const runnerSpeed=()=>limit(w*.62,245,485);
 // From y = -box to first contact with the basket, matching step().
 const fallDistance=box=>catchY()+15+.54*box;
+const contactHeight=box=>14+.89*box;
 function laneX(zone,jitter,box){
   // Leave space for MAKO at the edges. Limit the jitter so the boxes
   // stay separated even when neighbouring lanes are both occupied.
@@ -245,18 +246,26 @@ function resize(){
   g.setTransform(d,0,0,d,0,0);
   x=old?limit(x*w/old,29,Math.max(29,w-29)):w/2;
   if(old){
-    // Retain progress, including a gift already passing the basket. After a
-    // rotation, allow enough time to cover any longer horizontal distances.
+    // Preserve each object's progress, including the time spent beside
+    // the basket. Recheck the route in catch order after a rotation.
     let from=x, previous=elapsed;
     for(const i of items){
       const oldDistance=oldLine+15+.54*i.box;
       const progress=(i.y+i.box)/oldDistance;
+      const oldWindow=contactHeight(i.box);
       i.box=w<540?34:40;
       i.x=laneX(i.zone,i.jitter,i.box);
       const distance=fallDistance(i.box);
-      i.y=progress*distance-i.box;
-      i.speed*=distance/oldDistance;
-      if(!i.bomb && progress<1 && w!==old){
+      if(progress>=1){
+        const scale=contactHeight(i.box)/oldWindow;
+        i.y=distance-i.box+(progress-1)*oldDistance*scale;
+        i.speed*=scale;
+      }else{
+        i.y=progress*distance-i.box;
+        i.speed*=distance/oldDistance;
+      }
+      if(i.bomb)continue;
+      if(progress<1 && w!==old){
         const buffer=previous===elapsed ? .20 : .50;
         const earliest=previous+buffer+Math.abs(i.x-from)/runnerSpeed();
         if(i.arrival<earliest){
@@ -264,17 +273,21 @@ function resize(){
           i.speed=(1-progress)*distance/(i.arrival-elapsed);
         }
       }
-      if(!i.bomb){
-        from=i.x;previous=Math.max(elapsed,i.arrival);
-      }else if(progress<1 && w!==old){
-        // Keep a bomb tied to its gift if rotation lengthens that route.
-        const gift=items.find(g=>!g.bomb && g.zone===i.anchor);
-        if(gift && gift.arrival-i.lead>i.arrival){
-          i.arrival=gift.arrival-i.lead;
-          i.speed=(1-progress)*distance/(i.arrival-elapsed);
-        }
-      }
+      from=i.x;previous=Math.max(elapsed,i.arrival);
     }
+    // Never leave an unavoidable bomb in the player's path after resizing.
+    items=items.filter(i=>{
+      if(!i.bomb)return true;
+      const gift=i.anchor;
+      if(!gift || Math.abs(i.x-gift.x)<50+.8*i.box)return false;
+      const remaining=fallDistance(i.box)-i.box-i.y;
+      if(remaining>0 && gift.arrival-i.lead>i.arrival){
+        i.arrival=gift.arrival-i.lead;
+        i.speed=remaining/(i.arrival-elapsed);
+      }
+      if(remaining<=0 && Math.abs(i.x-x)<22+.37*i.box)return false;
+      return i.arrival+contactHeight(i.box)/i.speed+.034<=gift.arrival;
+    });
     for(const b of bursts){b.x*=w/old;b.y*=h/oh}
     for(const p of snowDust){p.x*=w/old;p.y*=h/oh}
     if(target!==null)target*=w/old;
@@ -290,18 +303,18 @@ function halt(){if(mode!=='play')return;mode='pause';vx=0;keys.clear();pointer=n
 function finish(reason){mode='end';vx=0;const fresh=points>record;if(fresh){record=points;try{localStorage.setItem(storageKey,String(record))}catch{}}screen(fresh?'Новый рекорд':'Раунд окончен','Счёт: '+points,(reason==='bomb'?'Попалась бомба.':'Подарок упал в снег.')+' Твой рекорд: '+record+'.','Ещё раз')}
 const pick=xs=>xs[Math.floor(Math.random()*xs.length)];
 const lanes=[0,1,2,3,4];
-function waveLanes(count){
+function waveLanes(count,free,startX){
   if(giftsMade<3)return [2,openingSide,4-openingSide].slice(giftsMade,giftsMade+count);
   // Try all distinct routes (at most 60). On wide monitors prefer those
   // without long zigzags. The player's movement speed stays unchanged.
-  let routes=lanes.filter(z=>z!==lastZone).map(z=>[z]);
+  let routes=free.filter(z=>z!==lastZone).map(z=>[z]);
   for(let n=1;n<count;n++){
-    routes=routes.flatMap(route=>lanes.filter(z=>!route.includes(z)).map(z=>[...route,z]));
+    routes=routes.flatMap(route=>free.filter(z=>!route.includes(z)).map(z=>[...route,z]));
   }
   if(count===1)return pick(routes);
   const maxTravel=Math.max(2.25*runnerSpeed(),w*.67);
   const short=routes.filter(route=>{
-    let from=x, travel=0;
+    let from=startX, travel=0;
     for(const z of route){
       const px=laneX(z,0,w<540?34:40);
       travel+=Math.abs(px-from);
@@ -320,95 +333,99 @@ function difficulty(score){
     first:1.18-.48*intensity,
     variation:.50-.18*intensity,
     extraGap:.32-.22*intensity,
-    rest:.18-.13*intensity,
+    reaction:.66-.16*intensity,
+    overlap:1.26-.34*intensity,
     bombChance:.55+.36*intensity,
     doubleChance:.55*intensity
   };
 }
-function addBomb(gifts,box,distance){
+// A bomb must leave the collision area before its gift arrives, even if
+// the next gift will send the player straight back across the bomb's lane.
+function addBomb(gifts,tail,box,distance){
   const free=lanes.filter(zone=>!items.some(item=>item.zone===zone));
   const options=[];
-  const radius=22+box*.37;
-  const clearance=radius+22+box*.43+6;
+  const radius=22+box*.37, windowRatio=contactHeight(box)/distance;
   for(const zone of free){
     const jitter=Math.random()*2-1;
     const px=laneX(zone,jitter,box);
     for(let n=0;n<gifts.length;n++){
-      const anchor=gifts[n], next=gifts[n+1];
+      const anchor=gifts[n], previous=gifts[n-1]||tail;
       const gap=Math.abs(px-anchor.x);
-      if(gap<clearance)continue;
-      // The bomb reaches the basket just before a gift in another lane.
-      // Keep time to leave its lane and to cross it for the next gift.
-      const duration=anchor.arrival-elapsed;
-      const previous=n===0?0:gifts[n-1].arrival-elapsed;
-      const maxLead=Math.min(.52,duration-.58,duration-previous-.36,
-                             (gap-radius-12)/runnerSpeed());
-      const crosses=next && (px-anchor.x)*(px-next.x)<0;
-      const windowRatio=(14+.89*box)/distance;
-      const minLead=crosses ? duration-(duration-.05)/(1+windowRatio) : .04;
-      if(maxLead<=minLead)continue;
-      options.push({zone,jitter,x:px,anchor:anchor.zone,duration,minLead,maxLead});
+      if(gap<radius+22+box*.43+6)continue;
+      const delay=anchor.delay+Math.random()*.18;
+      const duration=anchor.arrival-elapsed-delay;
+      const crossing=(px-anchor.x)*(px-(previous?.x??x))<0;
+      const maxLead=Math.min(.76,duration-.62,anchor.arrival-(previous?.arrival??elapsed)-.36,
+                             crossing?(gap-radius-12)/runnerSpeed():Infinity);
+      const minLead=(duration*windowRatio+.045)/(1+windowRatio);
+      if(maxLead>minLead)options.push({zone,jitter,px,anchor,delay,duration,minLead,maxLead});
     }
   }
   if(!options.length)return false;
-  const option=pick(options);
-  const lead=option.minLead+Math.random()*(option.maxLead-option.minLead);
-  const flight=option.duration-lead;
-  items.push({x:option.x,y:-box,box,bomb:true,zone:option.zone,jitter:option.jitter,
-              tone:Math.floor(Math.random()*3),speed:distance/flight,
-              arrival:elapsed+flight,anchor:option.anchor,lead});
+  const {zone,jitter,px,anchor,delay,duration,minLead,maxLead}=pick(options);
+  const lead=minLead+Math.random()*(maxLead-minLead);
+  const speed=distance/(duration-lead);
+  items.push({x:px,y:-box-delay*speed,box,bomb:true,zone,jitter,
+              tone:Math.floor(Math.random()*3),speed,arrival:anchor.arrival-lead,anchor,lead});
   return true;
 }
 function spawn(){
   const box=w<540?34:40, distance=fallDistance(box);
-  const settings=difficulty(points);
-  const opening=giftsMade<3;
-  // Keep the centre–edge–edge introduction, without a separate bomb wave.
-  const maxCount=giftsMade===0 && w>3*runnerSpeed() ? 2 : 3;
-  const randomCount=1+Math.floor(Math.random()*maxCount);
-  const count=opening ? (giftsMade===0?randomCount:3-giftsMade) : randomCount;
-  const zones=waveLanes(count), colors=[0,1,2], gifts=[];
-  let from=x, offset=0;
-  let first=settings.first+Math.random()*settings.variation;
-  for(let n=0;n<count;n++){
-    const zone=zones[n];
+  const settings=difficulty(points), opening=giftsMade<3;
+  const tail=items.filter(o=>!o.bomb).pop();
+  const free=lanes.filter(zone=>!items.some(o=>o.zone===zone));
+  // Retry as soon as a lane opens, even if other items are still falling.
+  if(!free.length)return .04;
+  const bombs=items.filter(o=>o.bomb).length;
+  const mixed=!opening && (wavesWithoutBomb>=2 || Math.random()<settings.bombChance);
+  const wanted=mixed ? (Math.random()<settings.doubleChance?2:1) : 0;
+  const slots=Math.min(wanted,free.length-1,(points<25?1:2)-bombs);
+  const maxCount=Math.min(free.length-slots,giftsMade===0 && w>3*runnerSpeed()?2:3);
+  const count=opening && giftsMade ? 3-giftsMade : 1+Math.floor(Math.random()*maxCount);
+  let from=tail?.x??x, previous=Math.max(elapsed,tail?.arrival??elapsed);
+  const zones=waveLanes(count,free,from), colors=[0,1,2], gifts=[];
+  let delay=0;
+  for(const zone of zones){
     const jitter=opening?0:Math.random()*2-1;
     const px=laneX(zone,jitter,box);
     const travel=Math.abs(px-from)/runnerSpeed();
-    if(n===0)first=Math.max(first,travel+.50+Math.random()*settings.extraGap*.55);
-    else offset+=travel+.50+Math.random()*settings.extraGap;
+    const gap=travel+settings.reaction+Math.random()*settings.extraGap;
+    // Keep an achievable route through the gifts already on screen. Stagger
+    // entrances within a group, with occasional simultaneous drops.
+    let arrival=previous+gap;
+    if(!gifts.length){
+      arrival=Math.max(arrival,elapsed+settings.first+Math.random()*settings.variation);
+    }else if(Math.random()<.82){
+      // Even on a short screen the next box should fully enter the
+      // playfield before the previous one reaches the basket.
+      const entry=Math.min(.55,1.65*box/distance);
+      const latest=previous-elapsed-.40-(gap+.40)*entry/(1-entry);
+      delay=Math.max(0,Math.min(delay+gap*(.55+Math.random()*.40),latest));
+    }
     const tone=pick(colors);
     colors.splice(colors.indexOf(tone),1);
-    gifts.push({x:px,y:-box,box,bomb:false,zone,jitter,tone,offset});
-    lastZone=zone;from=px;
-  }
-  const entry=Math.min(.5,1.6*box/distance);
-  first=Math.max(first,(.28+entry*offset)/(1-entry));
-  for(const gift of gifts){
-    const duration=first+gift.offset;
-    gift.speed=distance/duration;
-    gift.arrival=elapsed+duration;
-    items.push(gift);
+    const speed=distance/(arrival-elapsed-delay);
+    const gift={x:px,y:-box-delay*speed,box,bomb:false,zone,jitter,tone,delay,arrival,speed};
+    gifts.push(gift);items.push(gift);
+    lastZone=zone;from=px;previous=arrival;
   }
   giftsMade+=count;
   if(!opening){
-    const mixed=wavesWithoutBomb>=2 || Math.random()<settings.bombChance;
-    if(mixed && addBomb(gifts,box,distance)){
-      wavesWithoutBomb=0;
-      if(Math.random()<settings.doubleChance)addBomb(gifts,box,distance);
-    }else wavesWithoutBomb++;
+    let added=0;
+    while(added<slots && addBomb(gifts,tail,box,distance))added++;
+    wavesWithoutBomb=added?0:wavesWithoutBomb+1;
   }
-  return .06+Math.random()*settings.rest;
+  // Start the next group while the last gift is still approaching.
+  const overlap=settings.overlap+Math.random()*.28;
+  return Math.max(.44,previous-elapsed-overlap);
 }
 function heroMove(delta){if(Math.abs(delta)<.35)return;heroFacing=delta<0?-1:1;runUntil=elapsed+.12;if(!reducedMotion.matches&&elapsed>=nextSnow){addSnow(heroFacing);nextSnow=elapsed+.045}}
 function heroCue(type){if(type==='catch'&&heroAction==='hit'&&heroAge<.38)return;heroAction=type;heroAge=0;}
 function step(dt){const oldX=x;elapsed+=dt;if(hitUntil&&elapsed>=hitUntil){get('hit').hidden=true;hitUntil=0}const v=(keys.has('ArrowRight')?1:0)-(keys.has('ArrowLeft')?1:0);const max=runnerSpeed(), goal=target===null?null:limit(target,29,Math.max(29,w-29));const delta=goal===null?0:goal-x;const wanted=v?v*max:limit(delta*8,-max*1.35,max*1.35);vx+=(wanted-vx)*(1-Math.exp(-dt*(wanted===0?18:13)));const next=x+vx*dt;if(!v&&goal!==null&&Math.abs(delta)<Math.max(1,Math.abs(vx*dt))){x=goal;vx=0}else{x=limit(next,29,Math.max(29,w-29));if(x!==next)vx=0;}heroMove(x-oldX);
-  // Wait for the last catch or miss, including the bomb's collision window.
-  if(!items.length){
-    until-=dt;
-    if(until<=0)until=spawn();
-  }
-  const cy=catchY();for(let n=items.length-1;n>=0;n--){const o=items[n], old=o.y;o.y+=o.speed*dt;if(o.y+o.box*.46>=cy+15 && old-o.box*.43<=cy+29 && Math.abs(o.x-x)<22+o.box*(o.bomb?.37:.43)){items.splice(n,1);if(o.bomb){burst(o.x,cy+19,false);heroCue('hit');loseLife('bomb');if(mode!=='play')return}else{drawHudNumber(score,++points);heroCue('catch')}}else if(o.y-o.box*.43>cy+29){items.splice(n,1);if(o.bomb){burst(o.x,Math.min(h-15,o.y+8),true)}else{loseLife('miss');if(mode!=='play')return}}}}
+  const cy=catchY();for(let n=items.length-1;n>=0;n--){const o=items[n], old=o.y;o.y+=o.speed*dt;if(o.y+o.box*.46>=cy+15 && old-o.box*.43<=cy+29 && Math.abs(o.x-x)<22+o.box*(o.bomb?.37:.43)){items.splice(n,1);if(o.bomb){burst(o.x,cy+19,false);heroCue('hit');loseLife('bomb');if(mode!=='play')return}else{drawHudNumber(score,++points);heroCue('catch')}}else if(o.y-o.box*.43>cy+29){items.splice(n,1);if(o.bomb){burst(o.x,Math.min(h-15,o.y+8),true)}else{loseLife('miss');if(mode!=='play')return}}}
+  until-=dt;
+  if(until<=0)until=spawn();
+}
 function rect(x,y,w,h,r,c){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
 function dot(x,y,r,c){g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=c;g.fill()}
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
