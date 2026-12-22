@@ -438,7 +438,7 @@ const stamp=coinArt.getContext('2d');
 coinPixels.forEach((row,y)=>[...row].forEach((pixel,x)=>{
   if(pixel!=='.'){stamp.fillStyle=coinColors[pixel];stamp.fillRect(x,y,1,1)}
 }));
-const coinKey='winter-gifts-coins-v1', coinChance=.25;
+const coinKey='winter-gifts-coins-v1', coinChance=.05;
 function savedCoins(){
   try{
     const n=Number(localStorage.getItem(coinKey));
