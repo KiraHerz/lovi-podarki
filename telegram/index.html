@@ -222,7 +222,7 @@ function drawHudNumber(el,n){
 }
 
 let record=0;try{record=Number(localStorage.getItem(storageKey))||0}catch{} drawHudNumber(score,0);
-let w=0,h=0, x=0, vx=0, mode='intro', pointer=null, target=null, items=[], elapsed=0, until=0, points=0, prev=0,lastZone=-1,lastBomb=false,streak=0,giftsMade=0,openingSide=0,nextBombAfter=3,lives=3,hitUntil=0,bursts=[],endingDelay=0,knockAge=0,endingReason='',knockDir=1,heroAction='',heroAge=0,heroFacing=1,runUntil=0,snowDust=[],nextSnow=0,snowIndex=0;
+let w=0,h=0, x=0, vx=0, mode='intro', pointer=null, target=null, items=[], elapsed=0, until=0, points=0, prev=0,lastZone=-1,wavesWithoutBomb=0,giftsMade=0,openingSide=0,lives=3,hitUntil=0,bursts=[],endingDelay=0,knockAge=0,endingReason='',knockDir=1,heroAction='',heroAge=0,heroFacing=1,runUntil=0,snowDust=[],nextSnow=0,snowIndex=0;
 const snow=Array.from({length:72},(_,i)=>[Math.sin(i*28.3)*.5+.5,Math.cos(i*14.77)*.5+.5,i%3+1]);
 const catchY=()=>h-Math.min(69,h*.26);
 const runnerSpeed=()=>limit(w*.62,245,485);
@@ -264,7 +264,16 @@ function resize(){
           i.speed=(1-progress)*distance/(i.arrival-elapsed);
         }
       }
-      from=i.x;previous=Math.max(elapsed,i.arrival);
+      if(!i.bomb){
+        from=i.x;previous=Math.max(elapsed,i.arrival);
+      }else if(progress<1 && w!==old){
+        // Keep a bomb tied to its gift if rotation lengthens that route.
+        const gift=items.find(g=>!g.bomb && g.zone===i.anchor);
+        if(gift && gift.arrival-i.lead>i.arrival){
+          i.arrival=gift.arrival-i.lead;
+          i.speed=(1-progress)*distance/(i.arrival-elapsed);
+        }
+      }
     }
     for(const b of bursts){b.x*=w/old;b.y*=h/oh}
     for(const p of snowDust){p.x*=w/old;p.y*=h/oh}
@@ -276,17 +285,16 @@ function screen(tag,title,desc,button){cover.querySelector('.card').dataset.scre
 function active(){mode='play';prev=0;setPlayingGestures(true);cover.hidden=true;pause.disabled=false;cv.focus({preventScroll:true})}
 function updateLives(){const hearts=get('hearts');hearts.setAttribute('aria-label','Жизни: '+lives+' из 3');for(let i=0;i<hearts.children.length;i++){const mark=hearts.children[i];mark.textContent=i<lives?'♥':'♡';mark.toggleAttribute('data-lost',i>=lives)}}
 function loseLife(reason){lives--;updateLives();if(lives===0){get('hit').hidden=true;mode='ending';endingReason=reason;knockAge=0;knockDir=x<75?-1:x>w-75?1:heroFacing;endingDelay=reducedMotion.matches?.25:.63;pause.disabled=true;pointer=null;target=null;keys.clear();items=[];return}const hit=get('hit');hit.textContent=(reason==='bomb'?'Бомба':'Подарок пропущен')+' · −1 жизнь';hit.hidden=false;hitUntil=elapsed+1.05}
-function start(){x=w/2;vx=0;lives=3;bursts=[];endingDelay=0;endingReason='';knockAge=0;knockDir=1;heroAction='';heroAge=0;heroFacing=1;runUntil=0;snowDust=[];nextSnow=0;snowIndex=0;updateLives();get('hit').hidden=true;hitUntil=0;keys.clear();pointer=null;target=null;items=[];elapsed=0;until=.38;lastZone=-1;lastBomb=false;streak=0;giftsMade=0;openingSide=Math.random()<.5?0:4;nextBombAfter=3;points=0;drawHudNumber(score,0);active()}
+function start(){x=w/2;vx=0;lives=3;bursts=[];endingDelay=0;endingReason='';knockAge=0;knockDir=1;heroAction='';heroAge=0;heroFacing=1;runUntil=0;snowDust=[];nextSnow=0;snowIndex=0;updateLives();get('hit').hidden=true;hitUntil=0;keys.clear();pointer=null;target=null;items=[];elapsed=0;until=.38;lastZone=-1;wavesWithoutBomb=0;giftsMade=0;openingSide=Math.random()<.5?0:4;points=0;drawHudNumber(score,0);active()}
 function halt(){if(mode!=='play')return;mode='pause';vx=0;keys.clear();pointer=null;target=null;screen('Передышка','Пауза','Подарки подождут. Продолжай, когда будешь готова.','Продолжить')}
 function finish(reason){mode='end';vx=0;const fresh=points>record;if(fresh){record=points;try{localStorage.setItem(storageKey,String(record))}catch{}}screen(fresh?'Новый рекорд':'Раунд окончен','Счёт: '+points,(reason==='bomb'?'Попалась бомба.':'Подарок упал в снег.')+' Твой рекорд: '+record+'.','Ещё раз')}
 const pick=xs=>xs[Math.floor(Math.random()*xs.length)];
 const lanes=[0,1,2,3,4];
-function waveLanes(count,bomb){
+function waveLanes(count){
   if(giftsMade<3)return [2,openingSide,4-openingSide].slice(giftsMade,giftsMade+count);
-  if(bomb)return [pick(lanes.filter(z=>Math.abs(z-lastZone)>=2))];
   // Try all distinct routes (at most 60). On wide monitors prefer those
   // without long zigzags. The player's movement speed stays unchanged.
-  let routes=lanes.filter(z=>Math.abs(z-lastZone)>=(lastBomb?2:1)).map(z=>[z]);
+  let routes=lanes.filter(z=>z!==lastZone).map(z=>[z]);
   for(let n=1;n<count;n++){
     routes=routes.flatMap(route=>lanes.filter(z=>!route.includes(z)).map(z=>[...route,z]));
   }
@@ -303,46 +311,94 @@ function waveLanes(count,bomb){
   });
   return pick(short.length?short:routes);
 }
+// A level is fixed for the whole wave. Faster play depends only on score.
+function difficulty(score){
+  const level=Math.floor(score/25);
+  const intensity=1-Math.pow(.75,level);
+  return {
+    level,
+    first:1.18-.48*intensity,
+    variation:.50-.18*intensity,
+    extraGap:.32-.22*intensity,
+    rest:.18-.13*intensity,
+    bombChance:.55+.36*intensity,
+    doubleChance:.55*intensity
+  };
+}
+function addBomb(gifts,box,distance){
+  const free=lanes.filter(zone=>!items.some(item=>item.zone===zone));
+  const options=[];
+  const radius=22+box*.37;
+  const clearance=radius+22+box*.43+6;
+  for(const zone of free){
+    const jitter=Math.random()*2-1;
+    const px=laneX(zone,jitter,box);
+    for(let n=0;n<gifts.length;n++){
+      const anchor=gifts[n], next=gifts[n+1];
+      const gap=Math.abs(px-anchor.x);
+      if(gap<clearance)continue;
+      // The bomb reaches the basket just before a gift in another lane.
+      // Keep time to leave its lane and to cross it for the next gift.
+      const duration=anchor.arrival-elapsed;
+      const previous=n===0?0:gifts[n-1].arrival-elapsed;
+      const maxLead=Math.min(.52,duration-.58,duration-previous-.36,
+                             (gap-radius-12)/runnerSpeed());
+      const crosses=next && (px-anchor.x)*(px-next.x)<0;
+      const windowRatio=(14+.89*box)/distance;
+      const minLead=crosses ? duration-(duration-.05)/(1+windowRatio) : .04;
+      if(maxLead<=minLead)continue;
+      options.push({zone,jitter,x:px,anchor:anchor.zone,duration,minLead,maxLead});
+    }
+  }
+  if(!options.length)return false;
+  const option=pick(options);
+  const lead=option.minLead+Math.random()*(option.maxLead-option.minLead);
+  const flight=option.duration-lead;
+  items.push({x:option.x,y:-box,box,bomb:true,zone:option.zone,jitter:option.jitter,
+              tone:Math.floor(Math.random()*3),speed:distance/flight,
+              arrival:elapsed+flight,anchor:option.anchor,lead});
+  return true;
+}
 function spawn(){
   const box=w<540?34:40, distance=fallDistance(box);
-  const level=Math.min(1,elapsed/55);
-  const bomb=streak>=nextBombAfter;
-  const remaining=nextBombAfter-streak;
-  // Random groups, never straddling a bomb. If the first gift was alone,
-  // send the next two together so every round introduces the new mechanic.
-  // Split the introductory centre–edge–edge route on very wide screens.
+  const settings=difficulty(points);
+  const opening=giftsMade<3;
+  // Keep the centre–edge–edge introduction, without a separate bomb wave.
   const maxCount=giftsMade===0 && w>3*runnerSpeed() ? 2 : 3;
-  const count=bomb ? 1 : Math.min(remaining,giftsMade===1 ? 2 : 1+Math.floor(Math.random()*maxCount));
-  const zones=waveLanes(count,bomb), colors=[0,1,2];
-  const drops=[];
+  const randomCount=1+Math.floor(Math.random()*maxCount);
+  const count=opening ? (giftsMade===0?randomCount:3-giftsMade) : randomCount;
+  const zones=waveLanes(count), colors=[0,1,2], gifts=[];
   let from=x, offset=0;
-  let first=1.18-.48*level+Math.random()*.50;
-  if(bomb)first=.95-.28*level+Math.random()*.42;
+  let first=settings.first+Math.random()*settings.variation;
   for(let n=0;n<count;n++){
     const zone=zones[n];
-    const jitter=giftsMade<3?0:Math.random()*2-1;
+    const jitter=opening?0:Math.random()*2-1;
     const px=laneX(zone,jitter,box);
     const travel=Math.abs(px-from)/runnerSpeed();
-    // The simultaneous drops have independent travel times. The random
-    // gaps include reaction time and a trip at keyboard speed.
-    if(n===0&&!bomb)first=Math.max(first,travel+.50+Math.random()*.18);
-    if(n>0)offset+=travel+.50+Math.random()*(.32-.18*level);
+    if(n===0)first=Math.max(first,travel+.50+Math.random()*settings.extraGap*.55);
+    else offset+=travel+.50+Math.random()*settings.extraGap;
     const tone=pick(colors);
     colors.splice(colors.indexOf(tone),1);
-    drops.push({x:px,y:-box,box,bomb,zone,jitter,tone,offset});
-    lastZone=zone;lastBomb=bomb;from=px;
-    if(bomb){streak=0;nextBombAfter=2+Math.floor(Math.random()*3)}
-    else{streak++;giftsMade++}
+    gifts.push({x:px,y:-box,box,bomb:false,zone,jitter,tone,offset});
+    lastZone=zone;from=px;
   }
-  // In short landscape windows even the slowest box should be visible
-  // before the fastest one reaches the basket.
   const entry=Math.min(.5,1.6*box/distance);
   first=Math.max(first,(.28+entry*offset)/(1-entry));
-  for(const drop of drops){
-    const duration=first+drop.offset;
-    items.push({...drop,speed:distance/duration,arrival:elapsed+duration});
+  for(const gift of gifts){
+    const duration=first+gift.offset;
+    gift.speed=distance/duration;
+    gift.arrival=elapsed+duration;
+    items.push(gift);
   }
-  return .06+Math.random()*(.18-.09*level);
+  giftsMade+=count;
+  if(!opening){
+    const mixed=wavesWithoutBomb>=2 || Math.random()<settings.bombChance;
+    if(mixed && addBomb(gifts,box,distance)){
+      wavesWithoutBomb=0;
+      if(Math.random()<settings.doubleChance)addBomb(gifts,box,distance);
+    }else wavesWithoutBomb++;
+  }
+  return .06+Math.random()*settings.rest;
 }
 function heroMove(delta){if(Math.abs(delta)<.35)return;heroFacing=delta<0?-1:1;runUntil=elapsed+.12;if(!reducedMotion.matches&&elapsed>=nextSnow){addSnow(heroFacing);nextSnow=elapsed+.045}}
 function heroCue(type){if(type==='catch'&&heroAction==='hit'&&heroAge<.38)return;heroAction=type;heroAge=0;}
