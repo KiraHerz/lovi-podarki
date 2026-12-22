@@ -210,6 +210,90 @@ html[data-telegram] main{height:var(--tg-viewport-stable-height,100dvh)}
   #hearts i{width:16px}
 }
 
+/* The same results card holds the best players and the current player's place. */
+#leaderboard{display:none;min-width:0;margin:13px 0 18px;padding-top:12px;border-top:2px solid #e6decb;text-align:left}
+.card[data-screen="end"] #leaderboard{display:block}
+.card[data-screen="end"] #desc{margin-bottom:0}
+#leaderboard [hidden]{display:none}
+#rank-notice:not([hidden]){display:block;margin-bottom:4px}
+.leader-head,#leader-title,#leader-nav{display:flex;align-items:center}
+.leader-head,#leader-nav{justify-content:space-between;gap:6px}
+.leader-head{min-height:31px}
+.leader-head:not(:has(button:not([hidden]))){justify-content:center}
+#leader-title{font:700 16px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.02em;color:#20463b;gap:7px;margin:0}
+.trophy{width:21px;height:19px;flex:none}
+#leader-note{font:400 14px/1.4 Inter,system-ui,sans-serif;color:#506657;text-align:center;margin:5px auto 0;max-width:31ch;text-wrap:balance}
+#leader-note:empty{display:none}
+.leader-link{background:none;border:0;border-radius:4px;padding:4px 3px;color:#245b46;min-height:32px;font:700 14px/1.2 Inter,system-ui,sans-serif}
+.leader-link:disabled{opacity:.42;cursor:default}
+.leader-link:not(:disabled):hover{background:#e2f0e5}
+#leader-list{min-width:0;max-height:clamp(96px,29cqh,328px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#bdd7c7 transparent}
+.leader-row{display:flex;align-items:center;min-height:32px;gap:8px;padding:3px 8px;line-height:1.2;color:#23483c;font-size:14px;font-variant-numeric:tabular-nums}
+.leader-row+.leader-row{border-top:1px solid #e7e7d9}
+.leader-rank{min-width:22px;text-align:center;line-height:21px;padding-inline:3px;color:#587061;font-weight:700}
+.leader-rank.podium{border-radius:4px;color:#67441b;background:#ffda80;box-shadow:inset 0 -2px #e9af4f}
+.leader-rank.place-2{background:#e0e9ec;color:#405461;box-shadow:inset 0 -2px #aabec8}
+.leader-rank.place-3{background:#f7d0ac;color:#794224;box-shadow:inset 0 -2px #dea17a}
+.leader-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:isolate}
+.leader-row.is-me{border-radius:5px;background:#d9eedf;color:#174e38;font-weight:700;border-color:transparent}
+.leader-me{font-size:12px;color:#32694c;font-weight:700}
+.leader-row canvas{display:block;position:static;width:17px;height:18px;flex:none;image-rendering:pixelated}
+.leader-score{font-weight:700;text-align:right;min-width:2ch}
+#leader-self{margin-top:4px}
+#leader-nav{margin-top:3px;font-size:13px;color:#41564b}
+.card.all-players[data-screen="end"] :is(#title,#round-results,#desc){display:none}
+.card.all-players #leaderboard{padding-top:0;border-top:none;margin-top:3px}
+.card.all-players #leader-list{max-height:clamp(96px,100cqh - 314px,340px)}
+@container(max-height:660px){
+  .card[data-screen="end"] #round-results{margin-bottom:7px}
+  .card[data-screen="end"] #leaderboard{margin-block:8px 11px;padding-top:6px}
+  .card[data-screen="end"] .leader-row{min-height:29px;padding-block:2px}
+  #leader-title{font-size:15px}
+  .card[data-screen="end"] #desc{font-size:14px}
+}
+@container(max-height:490px) and (min-width:520px){
+  .card[data-screen="end"]{display:grid;grid-template-columns:1fr 1.12fr;grid-template-rows:auto auto auto auto;column-gap:20px;align-items:center;width:min(100%,760px);padding-inline:calc(var(--post) + 15px)}
+  .card[data-screen="end"] :is(#title,#round-results,#desc,#action){grid-column:1;justify-self:center}
+  .card[data-screen="end"] #title{font-size:20px;margin-block:4px}
+  .card[data-screen="end"] #desc{font-size:14px;margin-bottom:8px}
+  .card[data-screen="end"] #action{align-self:start}
+  .card[data-screen="end"] #leaderboard{grid-area:1/2/5/3;margin:0;border:none;border-left:2px solid #e6decb;padding:0 0 0 12px}
+  .card[data-screen="end"] #leader-list{max-height:clamp(60px,100cqh - 158px,230px)}
+  .card[data-screen="end"] #round-results{--icon-size:26px;--number-size:18px;--counter-gap:4px;gap:14px;margin:4px 0}
+  .card.all-players[data-screen="end"] :is(#title,#round-results,#desc){display:revert}
+  .card.all-players[data-screen="end"] #round-results{display:flex}
+}
+@container(max-height:490px) and (max-width:519px){
+  .card[data-screen="end"]{padding-block:26px 23px}
+  .card[data-screen="end"] #leader-list{max-height:clamp(56px,100cqh - 328px,92px)}
+  .card.all-players[data-screen="end"] #leader-list{max-height:clamp(60px,100cqh - 232px,214px)}
+}
+@container(max-width:355px){
+  #leader-title{font-size:14px;gap:5px}
+  .leader-row{gap:6px;padding-inline:5px}
+  .leader-link{font-size:13px}
+}
+
+.leader-link{white-space:nowrap}
+.card.all-players .winter-ornament{display:none}
+@container(max-height:660px) and (min-height:491px){
+  .overlay:has(.card[data-screen="end"]){padding-block:96px 24px}
+  .card.all-players[data-screen="end"] #leader-list{max-height:clamp(88px,100cqh - 340px,320px)}
+}
+@container(max-height:555px){
+  #game:has(~ .overlay:not([hidden]) .card[data-screen="end"]){visibility:hidden}
+}
+@container(max-height:490px) and (min-width:520px){
+  .card[data-screen="end"] .winter-ornament{display:none}
+  .card[data-screen="end"] #leader-title{font-size:14px;gap:4px}
+  .card[data-screen="end"] .leader-long{display:none}
+  .card[data-screen="end"] .leader-link{font-size:13px}
+}
+@container(max-height:300px) and (min-width:520px){
+  .card[data-screen="end"] #leader-list{max-height:clamp(58px,100cqh - 158px,116px)}
+  .card[data-screen="end"] .leader-head{min-height:28px}
+}
+
 #round-results{
   --icon-size:clamp(32px,9cqw,38px);
   --number-size:clamp(21px,6.6cqw,28px);
@@ -277,7 +361,27 @@ html[data-telegram] main{height:var(--tg-viewport-stable-height,100dvh)}
     <b class="hud-value" id="round-score">0</b>
   </div>
 </div>
-<p id="desc">Лови подарки и монетки. У тебя три жизни. Теряешь одну, если поймаешь бомбу или пропустишь подарок.</p><button id="action" class="pixel-action">Играть</button><div class="control-hint"><span class="keyboard">Мышь или клавиши ← →</span><span class="touch">Двигай пальцем по полю</span></div></div></div></div></section></main>
+<p id="desc">Лови подарки и монетки. У тебя три жизни. Теряешь одну, если поймаешь бомбу или пропустишь подарок.</p>
+<section id="leaderboard" aria-labelledby="leader-title">
+  <div class="leader-head">
+    <h2 id="leader-title"><svg class="trophy" viewBox="0 0 20 18" shape-rendering="crispEdges" aria-hidden="true">
+      <path fill="#62362a" d="M4 0h12v2h4v5h-2v2h-3v1h-2v2h-1v2h2v1h2v3H4v-3h2v-1h2v-2H7v-2H5V9H2V7H0V2h4zM2 4v2h1v1h1V4zm14 0v3h1V6h1V4z" fill-rule="evenodd"/>
+      <path fill="#ee993e" d="M5 1h10v7h-1v1h-2v2h-1v4H8v-1h1v-3H8V9H6V8H5zM1 3h3v1H2v3H1zm15 0h3v4h-1V4h-2z"/>
+      <path fill="#ffd45c" d="M5 1h9v6h-1v1h-2v2H8V9H7V8H6V7H5zm4 10h1v4H9zM6 15h8v1H6z"/>
+      <path fill="#fff5aa" d="M5 1h10v1H5zm2 2h2v4H7zM5 16h10v1H5z"/>
+    </svg><span>Рейтинг<span class="leader-long"> игроков</span></span></h2>
+    <button id="leader-more" type="button" class="leader-link" hidden>Все</button>
+  </div>
+  <div id="leader-note" role="status"></div>
+  <div id="leader-list" role="list" aria-label="Лучшие результаты"></div>
+  <div id="leader-self" class="leader-row is-me" hidden></div>
+  <nav id="leader-nav" aria-label="Страницы рейтинга" hidden>
+    <button type="button" class="leader-link" id="leader-prev">Назад</button>
+    <span id="leader-page"></span>
+    <button type="button" class="leader-link" id="leader-next">Дальше</button>
+  </nav>
+</section>
+<button id="action" class="pixel-action">Играть</button><div class="control-hint"><span id="rank-notice" hidden>В рейтинге видны твоё имя в Telegram и рекорд.</span><span class="keyboard">Мышь или клавиши ← →</span><span class="touch">Двигай пальцем по полю</span></div></div></div></div></section></main>
 <script>
 'use strict';
 const get=id=>document.getElementById(id), cv=get('game'), g=cv.getContext('2d'), score=get('score'), cover=get('overlay'), action=get('action'), pause=get('pause');
@@ -444,7 +548,126 @@ function screen(tag,title,desc,button){cover.querySelector('.card').dataset.scre
 function active(){mode='play';prev=0;setPlayingGestures(true);cover.hidden=true;pause.disabled=false;cv.focus({preventScroll:true})}
 function updateLives(){const hearts=get('hearts');hearts.setAttribute('aria-label','Жизни: '+lives+' из 3');for(let i=0;i<hearts.children.length;i++){const mark=hearts.children[i];mark.textContent=i<lives?'♥':'♡';mark.toggleAttribute('data-lost',i>=lives)}}
 function loseLife(reason){lives--;updateLives();if(lives===0){get('hit').hidden=true;mode='ending';endingReason=reason;knockAge=0;knockDir=x<75?-1:x>w-75?1:heroFacing;endingDelay=reducedMotion.matches?.25:.63;pause.disabled=true;pointer=null;target=null;keys.clear();items=[];coinDrops=[];return}const hit=get('hit');hit.textContent=(reason==='bomb'?'Бомба':'Подарок пропущен')+' · −1 жизнь';hit.hidden=false;hitUntil=elapsed+1.05}
-function start(){x=w/2;vx=0;lives=3;bursts=[];endingDelay=0;endingReason='';knockAge=0;knockDir=1;heroAction='';heroAge=0;heroFacing=1;runUntil=0;snowDust=[];nextSnow=0;snowIndex=0;updateLives();get('hit').hidden=true;hitUntil=0;keys.clear();pointer=null;target=null;items=[];coinDrops=[];roundCoins=0;elapsed=0;until=.38;lastZone=-1;wavesWithoutBomb=0;giftsMade=0;openingSide=Math.random()<.5?0:4;points=0;drawHudNumber(score,0);active()}
+// Disabled until a dedicated HTTPS origin and a Telegram bot are configured.
+// Never take the server address or a player's identity from URL parameters.
+const leaderboardOrigin='';
+const leaderList=get('leader-list'), leaderSelf=get('leader-self'), leaderMore=get('leader-more');
+let rankedRound=null;
+async function rankingRequest(path,body){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),6500);
+  try{
+    const response=await fetch(leaderboardOrigin+path,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',
+      referrerPolicy:'no-referrer',signal:controller.signal,keepalive:true
+    });
+    if(!response.ok)throw new Error(response.status===401?'expired':'network');
+    return await response.json();
+  }finally{clearTimeout(timer)}
+}
+function openRankedRound(){
+  rankedRound=null;
+  if(!leaderboardOrigin || !tg?.initData)return;
+  // Start without holding up gameplay. Pausing never starts a second attempt.
+  const ticket=rankingRequest('/api/start',{initData:tg.initData})
+      .then(data=>({ticket:data.ticket})).catch(err=>({error:err.message}));
+  rankedRound={ticket,score:null,top:null,expanded:false,page:0,busy:false};
+}
+function fillLeaderRow(row,entry){
+  row.className='leader-row'+(entry.me?' is-me':'');
+  row.replaceChildren();
+  const part=(style,text)=>{
+    const el=document.createElement('span');
+    el.className=style;el.textContent=text;row.append(el);
+  };
+  part('leader-rank'+(entry.rank<=3?' podium place-'+entry.rank:''),entry.rank);
+  part('leader-name',entry.name);
+  if(entry.me)part('leader-me','Ты');
+  const icon=document.createElement('canvas');
+  icon.width=18;icon.height=19;icon.setAttribute('aria-hidden','true');
+  icon.getContext('2d').drawImage(get('gift-icon'),0,0);row.append(icon);
+  part('leader-score',entry.score);
+}
+function displayLeaders(round,data){
+  const expanded=round.expanded;
+  const rows=expanded?data.leaders:data.leaders.slice(0,3);
+  const pages=Math.ceil(data.total/(data.pageSize||10));
+  cover.querySelector('.card').classList.toggle('all-players',expanded);
+  leaderMore.hidden=data.total<=3;
+  leaderMore.textContent=expanded?'К итогам':'Все ('+data.total+')';
+  leaderMore.setAttribute('aria-expanded',String(expanded));
+  get('leader-note').textContent=rows.length?'':'Пока нет результатов.';
+  leaderList.replaceChildren();
+  for(const entry of rows){
+    const row=document.createElement('div');
+    row.setAttribute('role','listitem');
+    fillLeaderRow(row,entry);
+    leaderList.append(row);
+  }
+  leaderList.scrollTop=0;
+  leaderList.tabIndex=leaderList.scrollHeight>leaderList.clientHeight?0:-1;
+  leaderSelf.hidden=!data.self||rows.some(item=>item.me);
+  if(!leaderSelf.hidden)fillLeaderRow(leaderSelf,data.self);
+  get('leader-nav').hidden=!expanded||pages<=1;
+  get('leader-page').textContent=(round.page+1)+' из '+pages;
+  get('leader-prev').disabled=round.page===0;
+  get('leader-next').disabled=round.page+1>=pages;
+  cover.scrollTop=0;
+}
+async function loadLeaders(round,page=0){
+  if(round.busy)return;
+  round.busy=true;
+  const current=()=>rankedRound===round && mode==='end';
+  try{
+    const session=await round.ticket;
+    if(!session.ticket)throw new Error(session.error||'network');
+    // Keep an already finished round's write alive even after a quick restart.
+    const data=await rankingRequest('/api/leaderboard',{ticket:session.ticket,score:round.score,page});
+    if(!current())return;
+    if(page===0)round.top=data;
+    round.page=page;
+    displayLeaders(round,data);
+  }catch(err){
+    if(!current())return;
+    get('leader-note').textContent=err.message==='expired'?'Открой игру заново через Telegram.':'Не удалось загрузить рейтинг. Проверь соединение.';
+    if(!round.top && (await round.ticket).ticket && current() && err.message!=='expired'){
+      leaderMore.hidden=false;leaderMore.textContent='Повторить';
+    }
+  }finally{round.busy=false}
+}
+function showLeaderboard(){
+  const note=get('leader-note');
+  if(!leaderboardOrigin){
+    note.textContent='Рейтинг откроется после подключения бота Telegram.';
+    return;
+  }
+  cover.querySelector('.card').classList.remove('all-players');
+  leaderList.replaceChildren();leaderSelf.hidden=true;
+  leaderMore.hidden=true;get('leader-nav').hidden=true;
+  leaderMore.removeAttribute('aria-expanded');
+  if(!rankedRound){
+    note.textContent='Запусти игру в Telegram, чтобы попасть в рейтинг.';
+    return;
+  }
+  if(rankedRound.score!==null)return;
+  rankedRound.score=points;
+  note.textContent='Загружаем результаты…';
+  loadLeaders(rankedRound);
+}
+leaderMore.onclick=()=>{
+  const round=rankedRound;
+  if(mode!=='end'||!round||round.busy)return;
+  if(!round.top){loadLeaders(round);return}
+  round.expanded=!round.expanded;
+  setPlayingGestures(round.expanded);
+  round.page=0;
+  displayLeaders(round,round.top);
+};
+get('leader-prev').onclick=()=>loadLeaders(rankedRound,rankedRound.page-1);
+get('leader-next').onclick=()=>loadLeaders(rankedRound,rankedRound.page+1);
+
+function start(){x=w/2;vx=0;lives=3;bursts=[];endingDelay=0;endingReason='';knockAge=0;knockDir=1;heroAction='';heroAge=0;heroFacing=1;runUntil=0;snowDust=[];nextSnow=0;snowIndex=0;updateLives();get('hit').hidden=true;hitUntil=0;keys.clear();pointer=null;target=null;items=[];coinDrops=[];roundCoins=0;elapsed=0;until=.38;lastZone=-1;wavesWithoutBomb=0;giftsMade=0;openingSide=Math.random()<.5?0:4;points=0;drawHudNumber(score,0);active();openRankedRound()}
 function halt(){if(mode!=='play')return;mode='pause';vx=0;keys.clear();pointer=null;target=null;screen('Передышка','Пауза','Подарки подождут. Продолжай, когда будешь готова.','Продолжить')}
 function finish(reason){
   mode='end';vx=0;
@@ -457,6 +680,7 @@ function finish(reason){
   drawHudNumber(get('round-score'),points);
   const message=reason==='bomb'?'Попалась бомба.':'Подарок упал в снег.';
   screen('',fresh?'Новый рекорд!':'Раунд окончен',message+(fresh?'':' Рекорд — '+record+'.'),'Ещё раз');
+  showLeaderboard();
 }
 const pick=xs=>xs[Math.floor(Math.random()*xs.length)];
 const lanes=[0,1,2,3,4];
@@ -824,8 +1048,8 @@ addEventListener('keydown',e=>{if(mode!=='play')return;if(e.key==='Escape'){halt
 function move(e){const position=e.clientX-cv.getBoundingClientRect().left;if(e.pointerType==='mouse'){if(keys.size)return;target=null;vx=0;const oldX=x;x=limit(position,29,Math.max(29,w-29));heroMove(x-oldX);draw()}else target=position}
 cv.addEventListener('pointerdown',e=>{if(mode!=='play'||pointer!==null)return;pointer=e.pointerId;cv.setPointerCapture(pointer);move(e)});cv.addEventListener('pointermove',e=>{if(mode==='play'&&(e.pointerId===pointer||pointer===null&&e.pointerType==='mouse'))move(e)});for(const n of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,e=>{if(e.pointerId===pointer){pointer=null;if(n==='pointercancel')target=null}});
 
-// The same URL can be opened in an ordinary browser. No bot token or user
-// identity is needed for local play. This adapter does not submit scores.
+// Browser practice never submits scores. Only a configured Telegram
+// launch can request a ticket from the leaderboard server.
 let tg = null;
 function setPlayingGestures(playing) {
   if (!tg || !tg.isVersionAtLeast('7.7')) return;
@@ -836,6 +1060,7 @@ function connectToTelegram() {
   const app = window.Telegram?.WebApp;
   if (!app || tg || !app.platform || app.platform === 'unknown') return;
   tg = app;
+  if(leaderboardOrigin && app.initData)get('rank-notice').hidden=false;
   document.documentElement.dataset.telegram = '';
   if (app.isVersionAtLeast('8.0')) {
     app.onEvent('deactivated', halt);
