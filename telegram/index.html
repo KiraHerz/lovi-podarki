@@ -222,48 +222,137 @@ function drawHudNumber(el,n){
 }
 
 let record=0;try{record=Number(localStorage.getItem(storageKey))||0}catch{} drawHudNumber(score,0);
-let w=0,h=0, x=0, vx=0, mode='intro', pointer=null, target=null, items=[], elapsed=0, until=0, points=0, prev=0,lastX=.5, lastArrival=0,lastZone=-1,lastBomb=false,streak=0,giftsMade=0,openingSide=0,nextBombAfter=3,bag=[],lives=3,hitUntil=0,bursts=[],endingDelay=0,knockAge=0,endingReason='',knockDir=1,heroAction='',heroAge=0,heroFacing=1,runUntil=0,snowDust=[],nextSnow=0,snowIndex=0;
+let w=0,h=0, x=0, vx=0, mode='intro', pointer=null, target=null, items=[], elapsed=0, until=0, points=0, prev=0,lastZone=-1,lastBomb=false,streak=0,giftsMade=0,openingSide=0,nextBombAfter=3,lives=3,hitUntil=0,bursts=[],endingDelay=0,knockAge=0,endingReason='',knockDir=1,heroAction='',heroAge=0,heroFacing=1,runUntil=0,snowDust=[],nextSnow=0,snowIndex=0;
 const snow=Array.from({length:72},(_,i)=>[Math.sin(i*28.3)*.5+.5,Math.cos(i*14.77)*.5+.5,i%3+1]);
 const catchY=()=>h-Math.min(69,h*.26);
-function resize(){const b=cv.getBoundingClientRect(), d=Math.min(devicePixelRatio||1,2), old=w, oh=h;if(!b.width||!b.height){halt();return}w=b.width;h=b.height;cv.width=Math.round(w*d);cv.height=Math.round(h*d);g.setTransform(d,0,0,d,0,0);x=old?x*w/old:w/2;if(old){for(const i of items){i.x*=w/old;i.y*=h/oh;i.speed=(catchY()+16-i.y)/Math.max(.03,i.arrival-elapsed) > 0 ? (catchY()+16-i.y)/Math.max(.03,i.arrival-elapsed) : i.speed*h/oh}for(const b of bursts){b.x*=w/old;b.y*=h/oh}for(const d of snowDust){d.x*=w/old;d.y*=h/oh}if(target!==null)target*=w/old}draw()}
+const runnerSpeed=()=>limit(w*.62,245,485);
+// From y = -box to first contact with the basket, matching step().
+const fallDistance=box=>catchY()+15+.54*box;
+function laneX(zone,jitter,box){
+  // Leave space for MAKO at the edges. Limit the jitter so the boxes
+  // stay separated even when neighbouring lanes are both occupied.
+  const gutter=Math.min(w*.16,box+7,Math.max(0,(w-5*(box+6))/2));
+  const cell=(w-2*gutter)/5;
+  const spread=Math.min(.29*cell,Math.max(0,(cell-box-10)/2));
+  return limit(gutter+(zone+.5)*cell+jitter*spread,29,w-29);
+}
+function resize(){
+  const b=cv.getBoundingClientRect(), d=Math.min(devicePixelRatio||1,2);
+  if(!b.width||!b.height){halt();return}
+  const old=w, oh=h, oldLine=catchY();
+  w=b.width;h=b.height;
+  cv.width=Math.round(w*d);cv.height=Math.round(h*d);
+  g.setTransform(d,0,0,d,0,0);
+  x=old?limit(x*w/old,29,Math.max(29,w-29)):w/2;
+  if(old){
+    // Retain progress, including a gift already passing the basket. After a
+    // rotation, allow enough time to cover any longer horizontal distances.
+    let from=x, previous=elapsed;
+    for(const i of items){
+      const oldDistance=oldLine+15+.54*i.box;
+      const progress=(i.y+i.box)/oldDistance;
+      i.box=w<540?34:40;
+      i.x=laneX(i.zone,i.jitter,i.box);
+      const distance=fallDistance(i.box);
+      i.y=progress*distance-i.box;
+      i.speed*=distance/oldDistance;
+      if(!i.bomb && progress<1 && w!==old){
+        const buffer=previous===elapsed ? .20 : .50;
+        const earliest=previous+buffer+Math.abs(i.x-from)/runnerSpeed();
+        if(i.arrival<earliest){
+          i.arrival=earliest;
+          i.speed=(1-progress)*distance/(i.arrival-elapsed);
+        }
+      }
+      from=i.x;previous=Math.max(elapsed,i.arrival);
+    }
+    for(const b of bursts){b.x*=w/old;b.y*=h/oh}
+    for(const p of snowDust){p.x*=w/old;p.y*=h/oh}
+    if(target!==null)target*=w/old;
+  }
+  draw();
+}
 function screen(tag,title,desc,button){cover.querySelector('.card').dataset.screen=mode;get('tag').textContent=tag;get('title').textContent=title;get('desc').textContent=desc;action.textContent=button;cover.hidden=false;cover.scrollTop=0;setPlayingGestures(false);pause.disabled=true;action.focus({preventScroll:true})}
 function active(){mode='play';prev=0;setPlayingGestures(true);cover.hidden=true;pause.disabled=false;cv.focus({preventScroll:true})}
 function updateLives(){const hearts=get('hearts');hearts.setAttribute('aria-label','Жизни: '+lives+' из 3');for(let i=0;i<hearts.children.length;i++){const mark=hearts.children[i];mark.textContent=i<lives?'♥':'♡';mark.toggleAttribute('data-lost',i>=lives)}}
 function loseLife(reason){lives--;updateLives();if(lives===0){get('hit').hidden=true;mode='ending';endingReason=reason;knockAge=0;knockDir=x<75?-1:x>w-75?1:heroFacing;endingDelay=reducedMotion.matches?.25:.63;pause.disabled=true;pointer=null;target=null;keys.clear();items=[];return}const hit=get('hit');hit.textContent=(reason==='bomb'?'Бомба':'Подарок пропущен')+' · −1 жизнь';hit.hidden=false;hitUntil=elapsed+1.05}
-function start(){x=w/2;vx=0;lives=3;bursts=[];endingDelay=0;endingReason='';knockAge=0;knockDir=1;heroAction='';heroAge=0;heroFacing=1;runUntil=0;snowDust=[];nextSnow=0;snowIndex=0;updateLives();get('hit').hidden=true;hitUntil=0;keys.clear();pointer=null;target=null;items=[];elapsed=0;until=.38;lastX=.5;lastArrival=0;lastZone=-1;lastBomb=false;streak=0;giftsMade=0;openingSide=Math.random()<.5?0:4;nextBombAfter=3;bag=[];points=0;drawHudNumber(score,0);active()}
+function start(){x=w/2;vx=0;lives=3;bursts=[];endingDelay=0;endingReason='';knockAge=0;knockDir=1;heroAction='';heroAge=0;heroFacing=1;runUntil=0;snowDust=[];nextSnow=0;snowIndex=0;updateLives();get('hit').hidden=true;hitUntil=0;keys.clear();pointer=null;target=null;items=[];elapsed=0;until=.38;lastZone=-1;lastBomb=false;streak=0;giftsMade=0;openingSide=Math.random()<.5?0:4;nextBombAfter=3;points=0;drawHudNumber(score,0);active()}
 function halt(){if(mode!=='play')return;mode='pause';vx=0;keys.clear();pointer=null;target=null;screen('Передышка','Пауза','Подарки подождут. Продолжай, когда будешь готова.','Продолжить')}
 function finish(reason){mode='end';vx=0;const fresh=points>record;if(fresh){record=points;try{localStorage.setItem(storageKey,String(record))}catch{}}screen(fresh?'Новый рекорд':'Раунд окончен','Счёт: '+points,(reason==='bomb'?'Попалась бомба.':'Подарок упал в снег.')+' Твой рекорд: '+record+'.','Ещё раз')}
-function spawn(){
-  const box=w<540?34:40, pace=limit(w*.62,245,485);
-  const bomb=giftsMade>=3&&streak>=nextBombAfter;
-  const opening=giftsMade<3;
-  let zone=2;
-  if(opening){zone=[2,openingSide,4-openingSide][giftsMade];}
-  else if(bomb){
-    const choices=[0,1,2,3,4].filter(z=>Math.abs(z-lastZone)>=2);
-    zone=choices[Math.floor(Math.random()*choices.length)];
-  }else{
-    const eligible=z=>Math.abs(z-lastZone)>=(lastBomb?2:1);
-    if(!bag.some(eligible))bag=[0,1,2,3,4];
-    const choices=bag.filter(eligible);
-    zone=choices[Math.floor(Math.random()*choices.length)];
-    bag=bag.filter(z=>z!==zone);
+const pick=xs=>xs[Math.floor(Math.random()*xs.length)];
+const lanes=[0,1,2,3,4];
+function waveLanes(count,bomb){
+  if(giftsMade<3)return [2,openingSide,4-openingSide].slice(giftsMade,giftsMade+count);
+  if(bomb)return [pick(lanes.filter(z=>Math.abs(z-lastZone)>=2))];
+  // Try all distinct routes (at most 60). On wide monitors prefer those
+  // without long zigzags. The player's movement speed stays unchanged.
+  let routes=lanes.filter(z=>Math.abs(z-lastZone)>=(lastBomb?2:1)).map(z=>[z]);
+  for(let n=1;n<count;n++){
+    routes=routes.flatMap(route=>lanes.filter(z=>!route.includes(z)).map(z=>[...route,z]));
   }
-  if(!bomb)giftsMade++;
-  const gutter=Math.min(w*.16,Math.max(34,box+7));
-  const lane=(zone+.5+(opening?0:(Math.random()-.5)*.62))/5;
-  const px=gutter+lane*(w-2*gutter);
-  const travel=lastZone>=0?Math.abs(px-lastX*w)/pace:0;
-  const baseFall=Math.max(.65,1.30-elapsed*.015);
-  const fall=bomb?baseFall:baseFall*(.88+Math.random()*.23);
-  const arrival=Math.max(elapsed+fall,Math.max(elapsed,lastArrival)+.43+travel);
-  items.push({x:px,y:-box,speed:(catchY()+16+box)/(arrival-elapsed),bomb,box,tone:Math.floor(Math.random()*3),arrival,zone});
-  lastX=px/w;lastArrival=arrival;lastZone=zone;lastBomb=bomb;if(bomb){streak=0;nextBombAfter=2+Math.floor(Math.random()*3)}else streak++;
-  return Math.max(.60,1.15-elapsed*.010,arrival-elapsed-(opening?.62:Math.max(.24,.80-elapsed*.012)))+(Math.random()*.14);
+  if(count===1)return pick(routes);
+  const maxTravel=Math.max(2.25*runnerSpeed(),w*.67);
+  const short=routes.filter(route=>{
+    let from=x, travel=0;
+    for(const z of route){
+      const px=laneX(z,0,w<540?34:40);
+      travel+=Math.abs(px-from);
+      from=px;
+    }
+    return travel<=maxTravel;
+  });
+  return pick(short.length?short:routes);
+}
+function spawn(){
+  const box=w<540?34:40, distance=fallDistance(box);
+  const level=Math.min(1,elapsed/55);
+  const bomb=streak>=nextBombAfter;
+  const remaining=nextBombAfter-streak;
+  // Random groups, never straddling a bomb. If the first gift was alone,
+  // send the next two together so every round introduces the new mechanic.
+  // Split the introductory centre–edge–edge route on very wide screens.
+  const maxCount=giftsMade===0 && w>3*runnerSpeed() ? 2 : 3;
+  const count=bomb ? 1 : Math.min(remaining,giftsMade===1 ? 2 : 1+Math.floor(Math.random()*maxCount));
+  const zones=waveLanes(count,bomb), colors=[0,1,2];
+  const drops=[];
+  let from=x, offset=0;
+  let first=1.18-.48*level+Math.random()*.50;
+  if(bomb)first=.95-.28*level+Math.random()*.42;
+  for(let n=0;n<count;n++){
+    const zone=zones[n];
+    const jitter=giftsMade<3?0:Math.random()*2-1;
+    const px=laneX(zone,jitter,box);
+    const travel=Math.abs(px-from)/runnerSpeed();
+    // The simultaneous drops have independent travel times. The random
+    // gaps include reaction time and a trip at keyboard speed.
+    if(n===0&&!bomb)first=Math.max(first,travel+.50+Math.random()*.18);
+    if(n>0)offset+=travel+.50+Math.random()*(.32-.18*level);
+    const tone=pick(colors);
+    colors.splice(colors.indexOf(tone),1);
+    drops.push({x:px,y:-box,box,bomb,zone,jitter,tone,offset});
+    lastZone=zone;lastBomb=bomb;from=px;
+    if(bomb){streak=0;nextBombAfter=2+Math.floor(Math.random()*3)}
+    else{streak++;giftsMade++}
+  }
+  // In short landscape windows even the slowest box should be visible
+  // before the fastest one reaches the basket.
+  const entry=Math.min(.5,1.6*box/distance);
+  first=Math.max(first,(.28+entry*offset)/(1-entry));
+  for(const drop of drops){
+    const duration=first+drop.offset;
+    items.push({...drop,speed:distance/duration,arrival:elapsed+duration});
+  }
+  return .06+Math.random()*(.18-.09*level);
 }
 function heroMove(delta){if(Math.abs(delta)<.35)return;heroFacing=delta<0?-1:1;runUntil=elapsed+.12;if(!reducedMotion.matches&&elapsed>=nextSnow){addSnow(heroFacing);nextSnow=elapsed+.045}}
 function heroCue(type){if(type==='catch'&&heroAction==='hit'&&heroAge<.38)return;heroAction=type;heroAge=0;}
-function step(dt){const oldX=x;elapsed+=dt;if(hitUntil&&elapsed>=hitUntil){get('hit').hidden=true;hitUntil=0}const v=(keys.has('ArrowRight')?1:0)-(keys.has('ArrowLeft')?1:0);const max=limit(w*.62,245,485), goal=target===null?null:limit(target,29,Math.max(29,w-29));const delta=goal===null?0:goal-x;const wanted=v?v*max:limit(delta*8,-max*1.35,max*1.35);vx+=(wanted-vx)*(1-Math.exp(-dt*(wanted===0?18:13)));const next=x+vx*dt;if(!v&&goal!==null&&Math.abs(delta)<Math.max(1,Math.abs(vx*dt))){x=goal;vx=0}else{x=limit(next,29,Math.max(29,w-29));if(x!==next)vx=0;}heroMove(x-oldX);until-=dt;if(until<=0)until=spawn();const cy=catchY();for(let n=items.length-1;n>=0;n--){const o=items[n], old=o.y;o.y+=o.speed*dt;if(o.y+o.box*.46>=cy+15 && old-o.box*.43<=cy+29 && Math.abs(o.x-x)<22+o.box*(o.bomb?.37:.43)){items.splice(n,1);if(o.bomb){burst(o.x,cy+19,false);heroCue('hit');loseLife('bomb');if(mode!=='play')return}else{drawHudNumber(score,++points);heroCue('catch')}}else if(o.y-o.box*.43>cy+29){items.splice(n,1);if(o.bomb){burst(o.x,Math.min(h-15,o.y+8),true)}else{loseLife('miss');if(mode!=='play')return}}}}
+function step(dt){const oldX=x;elapsed+=dt;if(hitUntil&&elapsed>=hitUntil){get('hit').hidden=true;hitUntil=0}const v=(keys.has('ArrowRight')?1:0)-(keys.has('ArrowLeft')?1:0);const max=runnerSpeed(), goal=target===null?null:limit(target,29,Math.max(29,w-29));const delta=goal===null?0:goal-x;const wanted=v?v*max:limit(delta*8,-max*1.35,max*1.35);vx+=(wanted-vx)*(1-Math.exp(-dt*(wanted===0?18:13)));const next=x+vx*dt;if(!v&&goal!==null&&Math.abs(delta)<Math.max(1,Math.abs(vx*dt))){x=goal;vx=0}else{x=limit(next,29,Math.max(29,w-29));if(x!==next)vx=0;}heroMove(x-oldX);
+  // Wait for the last catch or miss, including the bomb's collision window.
+  if(!items.length){
+    until-=dt;
+    if(until<=0)until=spawn();
+  }
+  const cy=catchY();for(let n=items.length-1;n>=0;n--){const o=items[n], old=o.y;o.y+=o.speed*dt;if(o.y+o.box*.46>=cy+15 && old-o.box*.43<=cy+29 && Math.abs(o.x-x)<22+o.box*(o.bomb?.37:.43)){items.splice(n,1);if(o.bomb){burst(o.x,cy+19,false);heroCue('hit');loseLife('bomb');if(mode!=='play')return}else{drawHudNumber(score,++points);heroCue('catch')}}else if(o.y-o.box*.43>cy+29){items.splice(n,1);if(o.bomb){burst(o.x,Math.min(h-15,o.y+8),true)}else{loseLife('miss');if(mode!=='play')return}}}}
 function rect(x,y,w,h,r,c){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
 function dot(x,y,r,c){g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=c;g.fill()}
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
