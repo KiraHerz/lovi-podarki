@@ -184,9 +184,38 @@ html[data-telegram] main{height:var(--tg-viewport-stable-height,100dvh)}
 }
 @container (max-width:460px) and (max-height:420px){#hit{top:52px;font-size:12px}}
 
+.hud-coins{display:flex;align-items:center;gap:clamp(4px,1.3cqw,8px);min-height:44px;margin-right:clamp(3px,1.5cqw,15px);color:white}
+#coin-icon{position:static;display:block;width:auto;height:clamp(26px,6cqw,34px);image-rendering:pixelated;flex:none}
+.coin-times{display:block;width:clamp(10px,2.4cqw,14px)}
+.hud-coins #coins{margin:0;color:white;font-size:clamp(20px,5.6cqw,30px);line-height:1}
+#coins svg{display:block;fill:currentColor;shape-rendering:crispEdges}
+.coin-times,#coins svg{filter:drop-shadow(1px 0 #154450aa) drop-shadow(-1px 0 #154450aa) drop-shadow(0 -1px #154450aa) drop-shadow(0 1px #154450)}
+@keyframes coin-pop{50%{transform:translateY(-3px) scale(1.13)}}
+@media (prefers-reduced-motion:no-preference){.hud-coins.picked{animation:coin-pop .24s ease-out}}
+@container (max-width:820px){#hit{top:69px;font-size:12px}}
+@container (max-width:355px){
+  .hud-right{gap:7px}.hud-coins{gap:4px;margin-right:2px}
+  .hud-coins #coins{font-size:18px}
+  #hearts i{width:20px}#hearts{gap:4px}
+}
+@container (max-width:305px){
+  .hud{left:6px;right:4px}.hud-right{gap:4px}
+  #hearts i{width:16px}.hud .hud-score b{font-size:18px}
+  .hud-coins #coins{font-size:16px}
+}
+@container (max-height:420px){#hit{top:54px}.hud-coins #coins{font-size:21px}#coin-icon{height:27px}}
+
+
 </style></head><body><main><section class="field" aria-label="Игровое поле"><div class="backdrop" aria-hidden="true"><img src="../sunny-forest.webp" alt="" fetchpriority="high"></div>
 <div class="play-area">
-<header class="hud" aria-label="Показатели игры"><div class="hud-lives"><b id="hearts" role="img" aria-label="Жизни: 3 из 3"><i>♥</i><i>♥</i><i>♥</i></b></div><div class="hud-right"><div class="hud-score"><div><span class="hud-label">Счёт</span><b class="hud-value" id="score">0</b></div></div><button id="pause" class="icon-button" aria-label="Пауза" title="Пауза" disabled><svg class="pause-pixel" viewBox="0 0 11 11" width="22" height="22" aria-hidden="true"><path d="M2 0h2v1h1v9H4v1H2v-1H1V1h1zM7 0h2v1h1v9H9v1H7v-1H6V1h1z"/></svg></button></div></header><canvas id="game" tabindex="0" aria-label="Игровое поле. Движение стрелками влево и вправо или пальцем по полю."></canvas><div id="hit" role="status" hidden></div><div class="overlay" id="overlay"><div class="card" data-screen="start"><div class="winter-trim" aria-hidden="true">
+<header class="hud" aria-label="Показатели игры"><div class="hud-lives"><b id="hearts" role="img" aria-label="Жизни: 3 из 3"><i>♥</i><i>♥</i><i>♥</i></b></div><div class="hud-right">
+  <div class="hud-coins" id="coin-panel">
+    <span class="screenreader">Монеты</span>
+    <canvas id="coin-icon" width="12" height="19" aria-hidden="true"></canvas>
+    <svg class="coin-times" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h2v1h1v1h1V1h1V0h2v2H6v1H5v1h1v1h1v2H5V6H4V5H3v1H2v1H0V5h1V4h1V3H1V2H0z"/></svg>
+    <b class="hud-value" id="coins">0</b>
+  </div>
+  <div class="hud-score"><div><span class="hud-label">Счёт</span><b class="hud-value" id="score">0</b></div></div><button id="pause" class="icon-button" aria-label="Пауза" title="Пауза" disabled><svg class="pause-pixel" viewBox="0 0 11 11" width="22" height="22" aria-hidden="true"><path d="M2 0h2v1h1v9H4v1H2v-1H1V1h1zM7 0h2v1h1v9H9v1H7v-1H6V1h1z"/></svg></button></div></header><canvas id="game" tabindex="0" aria-label="Игровое поле. Движение стрелками влево и вправо или пальцем по полю."></canvas><div id="hit" role="status" hidden></div><div class="overlay" id="overlay"><div class="card" data-screen="start"><div class="winter-trim" aria-hidden="true">
 <img class="cabin-roof" src="../cabin-roof.svg" alt=""><img class="cabin-post cabin-left" src="../cabin-post.svg" alt=""><img class="cabin-post cabin-right" src="../cabin-post.svg" alt=""><div class="cabin-sill"></div>
 <svg class="winter-ornament ornament-red" viewBox="0 0 16 32" shape-rendering="crispEdges">
 <path fill="#b5e3dc" d="M7 0H9V15H7Z"/><path fill="#ffe5a2" d="M6 13H10V17H6Z"/>
@@ -196,7 +225,7 @@ html[data-telegram] main{height:var(--tg-viewport-stable-height,100dvh)}
 <path fill="#b5e3dc" d="M7 0H9V15H7Z"/><path fill="#ffe5a2" d="M6 13H10V17H6Z"/>
 <path fill="#a96c3e" d="M6 16H10V18H12V20H14V26H12V28H10V31H6V28H4V26H2V20H4V18H6Z"/>
 <path fill="#ffd073" d="M6 18H10V20H12V26H10V28H6V26H4V20H6Z"/><path fill="#fff3ba" d="M6 19H8V24H6ZM9 24H11V26H9Z"/>
-</svg></div><div class="kicker" id="tag"></div><svg class="title-gift" viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges"><path fill="#fcb17d" d="M3 9h18v5h-2v8H5v-8H3z"/><path fill="#f37d78" d="M3 12h18v3H3zM5 18h14v4H5z"/><path fill="#ffeeba" d="M11 8H7V7H5V3h5v2h2v2h1V5h2V3h4v4h-2v2h-4v13h-2zM7 5v1h3V5zm8 0v1h2V5z"/></svg><h1 id="title">Лови подарки!</h1><p id="desc">У тебя три жизни. Теряешь одну, если поймаешь бомбу или пропустишь подарок.</p><button id="action" class="pixel-action">Играть</button><div class="control-hint"><span class="keyboard">Мышь или клавиши ← →</span><span class="touch">Двигай пальцем по полю</span></div></div></div></div></section></main>
+</svg></div><div class="kicker" id="tag"></div><svg class="title-gift" viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges"><path fill="#fcb17d" d="M3 9h18v5h-2v8H5v-8H3z"/><path fill="#f37d78" d="M3 12h18v3H3zM5 18h14v4H5z"/><path fill="#ffeeba" d="M11 8H7V7H5V3h5v2h2v2h1V5h2V3h4v4h-2v2h-4v13h-2zM7 5v1h3V5zm8 0v1h2V5z"/></svg><h1 id="title">Лови подарки!</h1><p id="desc">Лови подарки и монетки. У тебя три жизни. Теряешь одну, если поймаешь бомбу или пропустишь подарок.</p><button id="action" class="pixel-action">Играть</button><div class="control-hint"><span class="keyboard">Мышь или клавиши ← →</span><span class="touch">Двигай пальцем по полю</span></div></div></div></div></section></main>
 <script>
 'use strict';
 const get=id=>document.getElementById(id), cv=get('game'), g=cv.getContext('2d'), score=get('score'), cover=get('overlay'), action=get('action'), pause=get('pause');
@@ -220,6 +249,58 @@ function drawHudNumber(el,n){
   el.toggleAttribute('data-long',value.length>3);
   el.innerHTML='<span class="screenreader">'+value+'</span><svg aria-hidden="true" viewBox="0 0 '+(6*value.length-1)+' 7"><path d="'+art+'"/></svg>';
 }
+
+// Shared 12 × 19 pixel sprite for the counter and the falling coins.
+const coinArt=get('coin-icon'), coinCounter=get('coins'), coinPanel=get('coin-panel');
+const coinPixels=[
+  '....####....',
+  '..##wwww##..',
+  '.#wwyyyyyo#.',
+  '.#wyywwyyo#.',
+  '#wyywyyy#yo#',
+  '#wyywyyy#yo#',
+  '#wyywyyy#yo#',
+  '#yyywyyy#yo#',
+  '#yyywyyy#yo#',
+  '#yyywyyy#yo#',
+  '#yyywyyy#yo#',
+  '#yyywyyy#yo#',
+  '#yyywyyy#yo#',
+  '#yyywyyy#yo#',
+  '#wyywyyy#yo#',
+  '.#yy####yo#.',
+  '.#yyyyyyoo#.',
+  '..##oooo##..',
+  '....####....'
+];
+const coinColors={'#':'#21191f',w:'#fff8ca',y:'#ffdf09',o:'#edb800'};
+const stamp=coinArt.getContext('2d');
+coinPixels.forEach((row,y)=>[...row].forEach((pixel,x)=>{
+  if(pixel!=='.'){stamp.fillStyle=coinColors[pixel];stamp.fillRect(x,y,1,1)}
+}));
+const coinKey='winter-gifts-coins-v1', coinChance=.25;
+function savedCoins(){
+  try{
+    const n=Number(localStorage.getItem(coinKey));
+    return Number.isSafeInteger(n)&&n>=0?n:0;
+  }catch{return 0}
+}
+let coins=savedCoins(), roundCoins=0, coinDrops=[];
+drawHudNumber(coinCounter,coins);
+function collectCoin(){
+  coins=Math.max(coins,savedCoins())+1;
+  roundCoins++;
+  try{localStorage.setItem(coinKey,String(coins))}catch{}
+  drawHudNumber(coinCounter,coins);
+  if(!reducedMotion.matches)coinPanel.classList.add('picked');
+}
+coinPanel.addEventListener('animationend',()=>coinPanel.classList.remove('picked'));
+addEventListener('storage',e=>{
+  if(e.key===coinKey || e.key===null){
+    coins=savedCoins();
+    drawHudNumber(coinCounter,coins);
+  }
+});
 
 let record=0;try{record=Number(localStorage.getItem(storageKey))||0}catch{} drawHudNumber(score,0);
 let w=0,h=0, x=0, vx=0, mode='intro', pointer=null, target=null, items=[], elapsed=0, until=0, points=0, prev=0,lastZone=-1,wavesWithoutBomb=0,giftsMade=0,openingSide=0,lives=3,hitUntil=0,bursts=[],endingDelay=0,knockAge=0,endingReason='',knockDir=1,heroAction='',heroAge=0,heroFacing=1,runUntil=0,snowDust=[],nextSnow=0,snowIndex=0;
@@ -288,6 +369,19 @@ function resize(){
       if(remaining<=0 && Math.abs(i.x-x)<22+.37*i.box)return false;
       return i.arrival+contactHeight(i.box)/i.speed+.034<=gift.arrival;
     });
+    for(const c of coinDrops){
+      const progress=(c.y+c.box)/(oldLine+15+.54*c.box);
+      const scale=fallDistance(w<540?34:40)/(oldLine+15+.54*c.box);
+      c.box=w<540?34:40;
+      c.x=laneX(c.zone,c.jitter,c.box);
+      if(c.following && items.includes(c.following)){
+        c.y=c.following.y-1.48*c.box;
+        c.speed=c.following.speed;
+      }else{
+        c.y=progress*fallDistance(c.box)-c.box;
+        c.speed*=scale;
+      }
+    }
     for(const b of bursts){b.x*=w/old;b.y*=h/oh}
     for(const p of snowDust){p.x*=w/old;p.y*=h/oh}
     if(target!==null)target*=w/old;
@@ -297,17 +391,17 @@ function resize(){
 function screen(tag,title,desc,button){cover.querySelector('.card').dataset.screen=mode;get('tag').textContent=tag;get('title').textContent=title;get('desc').textContent=desc;action.textContent=button;cover.hidden=false;cover.scrollTop=0;setPlayingGestures(false);pause.disabled=true;action.focus({preventScroll:true})}
 function active(){mode='play';prev=0;setPlayingGestures(true);cover.hidden=true;pause.disabled=false;cv.focus({preventScroll:true})}
 function updateLives(){const hearts=get('hearts');hearts.setAttribute('aria-label','Жизни: '+lives+' из 3');for(let i=0;i<hearts.children.length;i++){const mark=hearts.children[i];mark.textContent=i<lives?'♥':'♡';mark.toggleAttribute('data-lost',i>=lives)}}
-function loseLife(reason){lives--;updateLives();if(lives===0){get('hit').hidden=true;mode='ending';endingReason=reason;knockAge=0;knockDir=x<75?-1:x>w-75?1:heroFacing;endingDelay=reducedMotion.matches?.25:.63;pause.disabled=true;pointer=null;target=null;keys.clear();items=[];return}const hit=get('hit');hit.textContent=(reason==='bomb'?'Бомба':'Подарок пропущен')+' · −1 жизнь';hit.hidden=false;hitUntil=elapsed+1.05}
-function start(){x=w/2;vx=0;lives=3;bursts=[];endingDelay=0;endingReason='';knockAge=0;knockDir=1;heroAction='';heroAge=0;heroFacing=1;runUntil=0;snowDust=[];nextSnow=0;snowIndex=0;updateLives();get('hit').hidden=true;hitUntil=0;keys.clear();pointer=null;target=null;items=[];elapsed=0;until=.38;lastZone=-1;wavesWithoutBomb=0;giftsMade=0;openingSide=Math.random()<.5?0:4;points=0;drawHudNumber(score,0);active()}
+function loseLife(reason){lives--;updateLives();if(lives===0){get('hit').hidden=true;mode='ending';endingReason=reason;knockAge=0;knockDir=x<75?-1:x>w-75?1:heroFacing;endingDelay=reducedMotion.matches?.25:.63;pause.disabled=true;pointer=null;target=null;keys.clear();items=[];coinDrops=[];return}const hit=get('hit');hit.textContent=(reason==='bomb'?'Бомба':'Подарок пропущен')+' · −1 жизнь';hit.hidden=false;hitUntil=elapsed+1.05}
+function start(){x=w/2;vx=0;lives=3;bursts=[];endingDelay=0;endingReason='';knockAge=0;knockDir=1;heroAction='';heroAge=0;heroFacing=1;runUntil=0;snowDust=[];nextSnow=0;snowIndex=0;updateLives();get('hit').hidden=true;hitUntil=0;keys.clear();pointer=null;target=null;items=[];coinDrops=[];roundCoins=0;elapsed=0;until=.38;lastZone=-1;wavesWithoutBomb=0;giftsMade=0;openingSide=Math.random()<.5?0:4;points=0;drawHudNumber(score,0);active()}
 function halt(){if(mode!=='play')return;mode='pause';vx=0;keys.clear();pointer=null;target=null;screen('Передышка','Пауза','Подарки подождут. Продолжай, когда будешь готова.','Продолжить')}
-function finish(reason){mode='end';vx=0;const fresh=points>record;if(fresh){record=points;try{localStorage.setItem(storageKey,String(record))}catch{}}screen(fresh?'Новый рекорд':'Раунд окончен','Счёт: '+points,(reason==='bomb'?'Попалась бомба.':'Подарок упал в снег.')+' Твой рекорд: '+record+'.','Ещё раз')}
+function finish(reason){mode='end';vx=0;const fresh=points>record;if(fresh){record=points;try{localStorage.setItem(storageKey,String(record))}catch{}}screen(fresh?'Новый рекорд':'Раунд окончен','Счёт: '+points,(reason==='bomb'?'Попалась бомба.':'Подарок упал в снег.')+' Рекорд — '+record+'. Монет за раунд — '+roundCoins+'.','Ещё раз')}
 const pick=xs=>xs[Math.floor(Math.random()*xs.length)];
 const lanes=[0,1,2,3,4];
 function waveLanes(count,free,startX){
   if(giftsMade<3)return [2,openingSide,4-openingSide].slice(giftsMade,giftsMade+count);
   // Try all distinct routes (at most 60). On wide monitors prefer those
   // without long zigzags. The player's movement speed stays unchanged.
-  let routes=free.filter(z=>z!==lastZone).map(z=>[z]);
+  let routes=free.filter(z=>free.length===1||z!==lastZone).map(z=>[z]);
   for(let n=1;n<count;n++){
     routes=routes.flatMap(route=>free.filter(z=>!route.includes(z)).map(z=>[...route,z]));
   }
@@ -344,7 +438,7 @@ function difficulty(score){
 // A bomb must leave the collision area before its gift arrives, even if
 // the next gift will send the player straight back across the bomb's lane.
 function addBomb(gifts,tail,box,distance){
-  const free=lanes.filter(zone=>!items.some(item=>item.zone===zone));
+  const free=openLanes();
   const options=[];
   const radius=22+box*.37, windowRatio=contactHeight(box)/distance;
   for(const zone of free){
@@ -371,11 +465,77 @@ function addBomb(gifts,tail,box,distance){
               tone:Math.floor(Math.random()*3),speed,arrival:anchor.arrival-lead,anchor,lead});
   return true;
 }
+// Free lanes are shared, but a coin never takes the place of a gift or bomb.
+function openLanes(forGift=false){
+  // The next gift can enter a lane while a lower coin is about to leave it.
+  return lanes.filter(z=>!items.some(o=>o.zone===z) &&
+    !coinDrops.some(c=>c.zone===z && (!forGift || c.y+c.speed*.60<catchY()+16)));
+}
+function dropCoins(gifts,tail){
+  // One independent roll per gift. Prefer a bonus on the way to the gift.
+  // If the route is crowded the coin follows its gift down the same lane.
+  for(let n=0;n<gifts.length;n++){
+    if(Math.random()>=coinChance)continue;
+    const gift=gifts[n], previous=gifts[n-1]||tail;
+    const box=gift.box, from=previous?.x??x;
+    const options=[];
+    for(const zone of openLanes()){
+      if(giftsMade<3 && (zone===0 || zone===4))continue;
+      const px=laneX(zone,0,box);
+      const lead=.14+Math.abs(gift.x-px)/runnerSpeed();
+      const arrival=gift.arrival-lead;
+      const duration=arrival-elapsed-gift.delay;
+      if(lead>.72 || duration<.85)continue;
+      if(arrival-(previous?.arrival??elapsed)<.28+Math.abs(px-from)/runnerSpeed())continue;
+      if(items.some(b=>b.bomb && Math.abs(px-b.x)<box+36))continue;
+      const speed=fallDistance(box)/duration;
+      options.push({x:px,y:-box-gift.delay*speed,box,speed,zone,jitter:0});
+    }
+    coinDrops.push(options.length?pick(options):{
+      x:gift.x,y:gift.y-1.48*box,box,speed:gift.speed,zone:gift.zone,jitter:gift.jitter,following:gift
+    });
+  }
+}
+function stepCoins(dt,cy){
+  for(let n=coinDrops.length-1;n>=0;n--){
+    const c=coinDrops[n], old=c.y;
+    // On a short screen a slow trailing coin can take a full second to
+    // arrive. Once its gift clears the basket, finish the drop in ≤ 0.2 s.
+    if(c.following && !items.includes(c.following)){
+      c.speed=Math.max(c.speed,7.4*c.box);
+      c.following=null;
+    }
+    c.y+=c.speed*dt;
+    const half=c.box*.46;
+    if(c.y+half>=cy+15 && old-half<=cy+29 && Math.abs(c.x-x)<22+c.box*.28){
+      coinDrops.splice(n,1);
+      collectCoin();
+      heroCue('catch');
+    }else if(c.y-half>cy+29){
+      coinDrops.splice(n,1);
+    }
+  }
+}
+function drawCoin(c){
+  if(c.y<-c.box)return;
+  const height=Math.round(c.box*.96), width=Math.round(height*12/19);
+  const left=Math.round(c.x-width/2), top=Math.round(c.y-height/2);
+  g.save();
+  g.imageSmoothingEnabled=false;
+  g.drawImage(coinArt,left,top,width,height);
+  if(!reducedMotion.matches && Math.sin(elapsed*6+c.zone*2)>.4){
+    const u=w<540?2:3;
+    g.fillStyle='#fffcde';
+    g.fillRect(left-3*u,top+3*u,5*u,u);
+    g.fillRect(left-u,top+u,u,5*u);
+  }
+  g.restore();
+}
 function spawn(){
   const box=w<540?34:40, distance=fallDistance(box);
   const settings=difficulty(points), opening=giftsMade<3;
   const tail=items.filter(o=>!o.bomb).pop();
-  const free=lanes.filter(zone=>!items.some(o=>o.zone===zone));
+  const free=openLanes(true);
   // Retry as soon as a lane opens, even if other items are still falling.
   if(!free.length)return .04;
   const bombs=items.filter(o=>o.bomb).length;
@@ -417,6 +577,7 @@ function spawn(){
     while(added<slots && addBomb(gifts,tail,box,distance))added++;
     wavesWithoutBomb=added?0:wavesWithoutBomb+1;
   }
+  dropCoins(gifts,tail);
   // Start the next group while the last gift is still approaching.
   // Keep the next gift visible on short screens, even on a long crossing.
   const entry=Math.min(.55,1.52*box/distance);
@@ -430,6 +591,7 @@ function heroMove(delta){if(Math.abs(delta)<.35)return;heroFacing=delta<0?-1:1;r
 function heroCue(type){if(type==='catch'&&heroAction==='hit'&&heroAge<.38)return;heroAction=type;heroAge=0;}
 function step(dt){const oldX=x;elapsed+=dt;if(hitUntil&&elapsed>=hitUntil){get('hit').hidden=true;hitUntil=0}const v=(keys.has('ArrowRight')?1:0)-(keys.has('ArrowLeft')?1:0);const max=runnerSpeed(), goal=target===null?null:limit(target,29,Math.max(29,w-29));const delta=goal===null?0:goal-x;const wanted=v?v*max:limit(delta*8,-max*1.35,max*1.35);vx+=(wanted-vx)*(1-Math.exp(-dt*(wanted===0?18:13)));const next=x+vx*dt;if(!v&&goal!==null&&Math.abs(delta)<Math.max(1,Math.abs(vx*dt))){x=goal;vx=0}else{x=limit(next,29,Math.max(29,w-29));if(x!==next)vx=0;}heroMove(x-oldX);
   const cy=catchY();for(let n=items.length-1;n>=0;n--){const o=items[n], old=o.y;o.y+=o.speed*dt;if(o.y+o.box*.46>=cy+15 && old-o.box*.43<=cy+29 && Math.abs(o.x-x)<22+o.box*(o.bomb?.37:.43)){items.splice(n,1);if(o.bomb){burst(o.x,cy+19,false);heroCue('hit');loseLife('bomb');if(mode!=='play')return}else{drawHudNumber(score,++points);heroCue('catch')}}else if(o.y-o.box*.43>cy+29){items.splice(n,1);if(o.bomb){burst(o.x,Math.min(h-15,o.y+8),true)}else{loseLife('miss');if(mode!=='play')return}}}
+  stepCoins(dt,cy);
   until-=dt;
   if(until<=0)until=spawn();
 }
@@ -525,6 +687,7 @@ for(const o of items){
  g.save();g.translate(ax,ay);g.rotate(Math.sin(phase)*(o.bomb?.058:.105));g.translate(-ax,-ay);drawDrop(o);g.restore();
 }
 
+for(const c of coinDrops)drawCoin(c);
 for(const b of bursts)drawBurst(b);}
 const heroImage=new Image();
 heroImage.src='../mascot-sprites.png';
