@@ -210,6 +210,32 @@ html[data-telegram] main{height:var(--tg-viewport-stable-height,100dvh)}
   #hearts i{width:16px}
 }
 
+#round-results{
+  --icon-size:clamp(32px,9cqw,38px);
+  --number-size:clamp(21px,6.6cqw,28px);
+  --counter-gap:clamp(4px,1.4cqw,7px);
+  display:none;align-items:center;justify-content:center;gap:clamp(20px,7cqw,36px);
+  margin:0 auto 13px;
+}
+.card[data-screen="end"] #round-results{display:flex}
+.card[data-screen="end"] h1{font-size:clamp(21px,6cqw,30px);margin:7px 0 11px}
+#round-results .hud-times{width:clamp(11px,3.2cqw,14px)}
+#round-results .hud-counter{min-height:var(--icon-size);color:#20463b}
+#round-results .hud-times,#round-results .hud-value svg{filter:drop-shadow(0 2px #dce8dc)}
+#round-results:has([data-long]){--number-size:21px}
+@container (max-width:365px){
+  #round-results{--icon-size:29px;--number-size:21px;--counter-gap:4px;gap:18px}
+  #round-results:has([data-long]){--number-size:16px}
+}
+@container (max-height:420px){
+  .card[data-screen="end"] h1{font-size:22px;margin:6px 0 9px}
+  #round-results{--icon-size:30px;--number-size:21px;margin-bottom:9px}
+}
+@container (max-height:300px){
+  .card[data-screen="end"] h1{font-size:20px;margin:4px 0 6px}
+  #round-results{--icon-size:26px;margin-bottom:6px}
+}
+
 
 </style></head><body><main><section class="field" aria-label="Игровое поле"><div class="backdrop" aria-hidden="true"><img src="../sunny-forest.webp" alt="" fetchpriority="high"></div>
 <div class="play-area">
@@ -236,7 +262,22 @@ html[data-telegram] main{height:var(--tg-viewport-stable-height,100dvh)}
 <path fill="#b5e3dc" d="M7 0H9V15H7Z"/><path fill="#ffe5a2" d="M6 13H10V17H6Z"/>
 <path fill="#a96c3e" d="M6 16H10V18H12V20H14V26H12V28H10V31H6V28H4V26H2V20H4V18H6Z"/>
 <path fill="#ffd073" d="M6 18H10V20H12V26H10V28H6V26H4V20H6Z"/><path fill="#fff3ba" d="M6 19H8V24H6ZM9 24H11V26H9Z"/>
-</svg></div><div class="kicker" id="tag"></div><svg class="title-gift" viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges"><path fill="#fcb17d" d="M3 9h18v5h-2v8H5v-8H3z"/><path fill="#f37d78" d="M3 12h18v3H3zM5 18h14v4H5z"/><path fill="#ffeeba" d="M11 8H7V7H5V3h5v2h2v2h1V5h2V3h4v4h-2v2h-4v13h-2zM7 5v1h3V5zm8 0v1h2V5z"/></svg><h1 id="title">Лови подарки!</h1><p id="desc">Лови подарки и монетки. У тебя три жизни. Теряешь одну, если поймаешь бомбу или пропустишь подарок.</p><button id="action" class="pixel-action">Играть</button><div class="control-hint"><span class="keyboard">Мышь или клавиши ← →</span><span class="touch">Двигай пальцем по полю</span></div></div></div></div></section></main>
+</svg></div><div class="kicker" id="tag"></div><svg class="title-gift" viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges"><path fill="#fcb17d" d="M3 9h18v5h-2v8H5v-8H3z"/><path fill="#f37d78" d="M3 12h18v3H3zM5 18h14v4H5z"/><path fill="#ffeeba" d="M11 8H7V7H5V3h5v2h2v2h1V5h2V3h4v4h-2v2h-4v13h-2zM7 5v1h3V5zm8 0v1h2V5z"/></svg><h1 id="title">Лови подарки!</h1>
+<div id="round-results" role="group" aria-label="Собрано за раунд">
+  <div class="hud-counter">
+    <span class="screenreader">Монеты за раунд</span>
+    <canvas id="round-coin-icon" width="12" height="19" aria-hidden="true"></canvas>
+    <svg class="hud-times" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><use href="#times-glyph"/></svg>
+    <b class="hud-value" id="round-coins">0</b>
+  </div>
+  <div class="hud-counter">
+    <span class="screenreader">Счёт за раунд</span>
+    <canvas id="round-gift-icon" width="18" height="19" aria-hidden="true"></canvas>
+    <svg class="hud-times" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><use href="#times-glyph"/></svg>
+    <b class="hud-value" id="round-score">0</b>
+  </div>
+</div>
+<p id="desc">Лови подарки и монетки. У тебя три жизни. Теряешь одну, если поймаешь бомбу или пропустишь подарок.</p><button id="action" class="pixel-action">Играть</button><div class="control-hint"><span class="keyboard">Мышь или клавиши ← →</span><span class="touch">Двигай пальцем по полю</span></div></div></div></div></section></main>
 <script>
 'use strict';
 const get=id=>document.getElementById(id), cv=get('game'), g=cv.getContext('2d'), score=get('score'), cover=get('overlay'), action=get('action'), pause=get('pause');
@@ -405,7 +446,18 @@ function updateLives(){const hearts=get('hearts');hearts.setAttribute('aria-labe
 function loseLife(reason){lives--;updateLives();if(lives===0){get('hit').hidden=true;mode='ending';endingReason=reason;knockAge=0;knockDir=x<75?-1:x>w-75?1:heroFacing;endingDelay=reducedMotion.matches?.25:.63;pause.disabled=true;pointer=null;target=null;keys.clear();items=[];coinDrops=[];return}const hit=get('hit');hit.textContent=(reason==='bomb'?'Бомба':'Подарок пропущен')+' · −1 жизнь';hit.hidden=false;hitUntil=elapsed+1.05}
 function start(){x=w/2;vx=0;lives=3;bursts=[];endingDelay=0;endingReason='';knockAge=0;knockDir=1;heroAction='';heroAge=0;heroFacing=1;runUntil=0;snowDust=[];nextSnow=0;snowIndex=0;updateLives();get('hit').hidden=true;hitUntil=0;keys.clear();pointer=null;target=null;items=[];coinDrops=[];roundCoins=0;elapsed=0;until=.38;lastZone=-1;wavesWithoutBomb=0;giftsMade=0;openingSide=Math.random()<.5?0:4;points=0;drawHudNumber(score,0);active()}
 function halt(){if(mode!=='play')return;mode='pause';vx=0;keys.clear();pointer=null;target=null;screen('Передышка','Пауза','Подарки подождут. Продолжай, когда будешь готова.','Продолжить')}
-function finish(reason){mode='end';vx=0;const fresh=points>record;if(fresh){record=points;try{localStorage.setItem(storageKey,String(record))}catch{}}screen(fresh?'Новый рекорд':'Раунд окончен','Счёт: '+points,(reason==='bomb'?'Попалась бомба.':'Подарок упал в снег.')+' Рекорд — '+record+'. Монет за раунд — '+roundCoins+'.','Ещё раз')}
+function finish(reason){
+  mode='end';vx=0;
+  const fresh=points>record;
+  if(fresh){
+    record=points;
+    try{localStorage.setItem(storageKey,String(record))}catch{}
+  }
+  drawHudNumber(get('round-coins'),roundCoins);
+  drawHudNumber(get('round-score'),points);
+  const message=reason==='bomb'?'Попалась бомба.':'Подарок упал в снег.';
+  screen('',fresh?'Новый рекорд!':'Раунд окончен',message+(fresh?'':' Рекорд — '+record+'.'),'Ещё раз');
+}
 const pick=xs=>xs[Math.floor(Math.random()*xs.length)];
 const lanes=[0,1,2,3,4];
 function waveLanes(count,free,startX){
@@ -642,6 +694,8 @@ function drawDrop(o,ctx=g){
 }
 // Use the same red gift artwork in the HUD and on the playfield.
 drawDrop({x:9,y:10,box:16,tone:0},get('gift-icon').getContext('2d'));
+get('round-coin-icon').getContext('2d').drawImage(coinArt,0,0);
+get('round-gift-icon').getContext('2d').drawImage(get('gift-icon'),0,0);
 const burstsColors=['#fff5b4','#ffc85a','#fa8055','#fae8c1'];
 const burstDirections=[[-.92,-.39],[-.55,-.77],[-.21,-.97],[.19,-.84],[.58,-.77],[.96,-.36],[.66,.23],[-.65,.21]];
 function burst(x,y,snow){bursts.push({x,y,snow,age:0})}
