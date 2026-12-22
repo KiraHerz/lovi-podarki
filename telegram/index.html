@@ -328,14 +328,16 @@ function waveLanes(count,free,startX){
 function difficulty(score){
   const level=Math.floor(score/25);
   const intensity=1-Math.pow(.75,level);
+  // Reduce the catch interval separately from the time spent in the air.
+  const pace=Math.pow(.73,level);
   return {
     level,
-    first:1.18-.48*intensity,
-    variation:.50-.18*intensity,
-    extraGap:.32-.22*intensity,
-    reaction:.66-.16*intensity,
-    overlap:1.26-.34*intensity,
-    bombChance:.55+.36*intensity,
+    first:.78+.33*pace,
+    variation:.22+.20*pace,
+    extraGap:.025+.175*Math.pow(.60,level),
+    reaction:.50+.11*Math.pow(.47,level),
+    pace,
+    bombChance:.60+.34*intensity,
     doubleChance:.55*intensity
   };
 }
@@ -416,7 +418,12 @@ function spawn(){
     wavesWithoutBomb=added?0:wavesWithoutBomb+1;
   }
   // Start the next group while the last gift is still approaching.
-  const overlap=settings.overlap+Math.random()*.28;
+  // Keep the next gift visible on short screens, even on a long crossing.
+  const entry=Math.min(.55,1.52*box/distance);
+  const maxGap=Math.max(from,w-from)/runnerSpeed()+settings.reaction+settings.extraGap;
+  const minOverlap=(.09+entry*maxGap)/(1-entry);
+  const overlap=minOverlap+Math.max(0,1.26-minOverlap)*settings.pace
+                +Math.random()*(.08+.16*settings.pace);
   return Math.max(.44,previous-elapsed-overlap);
 }
 function heroMove(delta){if(Math.abs(delta)<.35)return;heroFacing=delta<0?-1:1;runUntil=elapsed+.12;if(!reducedMotion.matches&&elapsed>=nextSnow){addSnow(heroFacing);nextSnow=elapsed+.045}}
