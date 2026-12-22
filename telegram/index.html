@@ -234,6 +234,9 @@ html[data-telegram] main{height:var(--tg-viewport-stable-height,100dvh)}
 .leader-rank.podium{border-radius:4px;color:#67441b;background:#ffda80;box-shadow:inset 0 -2px #e9af4f}
 .leader-rank.place-2{background:#e0e9ec;color:#405461;box-shadow:inset 0 -2px #aabec8}
 .leader-rank.place-3{background:#f7d0ac;color:#794224;box-shadow:inset 0 -2px #dea17a}
+.leader-avatar{display:grid;place-items:center;flex:none;width:24px;height:24px;overflow:hidden;border-radius:50%;background:#dbedea;color:#22594d;box-shadow:0 0 0 1px #1f51371a;font-size:12px;font-weight:700;line-height:1}
+.leader-avatar img{display:block;width:100%;height:100%;object-fit:cover}
+.is-me .leader-avatar{background:#39765b;color:#fff}
 .leader-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:isolate}
 .leader-row.is-me{border-radius:5px;background:#d9eedf;color:#174e38;font-weight:700;border-color:transparent}
 .leader-me{font-size:12px;color:#32694c;font-weight:700}
@@ -248,6 +251,7 @@ html[data-telegram] main{height:var(--tg-viewport-stable-height,100dvh)}
   .card[data-screen="end"] #round-results{margin-bottom:7px}
   .card[data-screen="end"] #leaderboard{margin-block:8px 11px;padding-top:6px}
   .card[data-screen="end"] .leader-row{min-height:29px;padding-block:2px}
+  .leader-avatar{width:22px;height:22px}
   #leader-title{font-size:15px}
   .card[data-screen="end"] #desc{font-size:14px}
 }
@@ -381,7 +385,7 @@ html[data-telegram] main{height:var(--tg-viewport-stable-height,100dvh)}
     <button type="button" class="leader-link" id="leader-next">Дальше</button>
   </nav>
 </section>
-<button id="action" class="pixel-action">Играть</button><div class="control-hint"><span id="rank-notice" hidden>В рейтинге видны твоё имя в Telegram и рекорд.</span><span class="keyboard">Мышь или клавиши ← →</span><span class="touch">Двигай пальцем по полю</span></div></div></div></div></section></main>
+<button id="action" class="pixel-action">Играть</button><div class="control-hint"><span id="rank-notice" hidden>В рейтинге видны имя, аватар и рекорд.</span><span class="keyboard">Мышь или клавиши ← →</span><span class="touch">Двигай пальцем по полю</span></div></div></div></div></section></main>
 <script>
 'use strict';
 const get=id=>document.getElementById(id), cv=get('game'), g=cv.getContext('2d'), score=get('score'), cover=get('overlay'), action=get('action'), pause=get('pause');
@@ -574,6 +578,28 @@ function openRankedRound(){
       .then(data=>({ticket:data.ticket})).catch(err=>({error:err.message}));
   rankedRound={ticket,score:null,top:null,expanded:false,page:0,busy:false};
 }
+function telegramAvatar(value){
+  if(typeof value!=='string'||value.length>2048)return null;
+  const userpic=/^https:\/\/t\.me\/i\/userpic\/\d+\/[\w=-]+\.(?:jpe?g|svg)$/i;
+  const cdn=/^https:\/\/cdn\d*\.(?:telesco\.pe|telegram\.org)\/file\/[\w=-]+(?:\.(?:jpe?g|svg))?$/i;
+  return userpic.test(value)||cdn.test(value)?value:null;
+}
+function leaderAvatar(entry){
+  const badge=document.createElement('span');
+  badge.className='leader-avatar';
+  badge.setAttribute('aria-hidden','true');
+  const name=String(entry.name||'').trim();
+  badge.textContent=(Array.from(name)[0]||'?').toUpperCase();
+  const src=telegramAvatar(entry.avatar);
+  if(src){
+    // Keep the initial visible until the image has loaded successfully.
+    const photo=new Image();
+    photo.alt='';photo.decoding='async';photo.referrerPolicy='no-referrer';
+    photo.onload=()=>badge.replaceChildren(photo);
+    photo.src=src;
+  }
+  return badge;
+}
 function fillLeaderRow(row,entry){
   row.className='leader-row'+(entry.me?' is-me':'');
   row.replaceChildren();
@@ -582,6 +608,7 @@ function fillLeaderRow(row,entry){
     el.className=style;el.textContent=text;row.append(el);
   };
   part('leader-rank'+(entry.rank<=3?' podium place-'+entry.rank:''),entry.rank);
+  row.append(leaderAvatar(entry));
   part('leader-name',entry.name);
   if(entry.me)part('leader-me','Ты');
   const icon=document.createElement('canvas');
@@ -608,7 +635,8 @@ function displayLeaders(round,data){
   leaderList.scrollTop=0;
   leaderList.tabIndex=leaderList.scrollHeight>leaderList.clientHeight?0:-1;
   leaderSelf.hidden=!data.self||rows.some(item=>item.me);
-  if(!leaderSelf.hidden)fillLeaderRow(leaderSelf,data.self);
+  if(leaderSelf.hidden)leaderSelf.replaceChildren();
+  else fillLeaderRow(leaderSelf,data.self);
   get('leader-nav').hidden=!expanded||pages<=1;
   get('leader-page').textContent=(round.page+1)+' из '+pages;
   get('leader-prev').disabled=round.page===0;
@@ -643,7 +671,7 @@ function showLeaderboard(){
     return;
   }
   cover.querySelector('.card').classList.remove('all-players');
-  leaderList.replaceChildren();leaderSelf.hidden=true;
+  leaderList.replaceChildren();leaderSelf.replaceChildren();leaderSelf.hidden=true;
   leaderMore.hidden=true;get('leader-nav').hidden=true;
   leaderMore.removeAttribute('aria-expanded');
   if(!rankedRound){
