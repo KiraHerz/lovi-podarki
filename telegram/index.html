@@ -532,18 +532,19 @@ html[data-telegram] main{height:var(--tg-viewport-stable-height,100dvh)}
   width:26px;height:26px;padding:6px;border-radius:4px;
   background:var(--face,var(--orange));box-shadow:inset 0 2px var(--orange-shine),inset 0 -2px var(--orange-shadow)
 }
+#rules,#rules-controls{color:#000}
 #rules-title{
   padding:0 28px;margin:2px 0 6px;font-size:clamp(21px,5.7cqw,26px);
-  color:#20463b;line-height:1.15;letter-spacing:-.025em
+  line-height:1.15;letter-spacing:-.025em
 }
 #rules-controls{max-width:none;margin:0 auto 7px;font-size:15px;line-height:1.35;text-wrap:balance}
 #rules-list{
   margin:0 0 7px;padding:0;list-style:none;text-align:left;
-  font-size:15px;line-height:1.36;color:#41564b
+  font-size:15px;line-height:1.36
 }
 #rules-list li{padding:12px 0;display:grid;grid-template-columns:42px 1fr;align-items:center;gap:14px;text-wrap:pretty}
 #rules-list li+li{border-top:1px solid #e8decb}
-#rules-list strong{display:block;color:#20463b;font-size:17px;line-height:1.24;margin-bottom:3px}
+#rules-list strong{display:block;font-size:17px;line-height:1.24;margin-bottom:3px}
 #rules-list canvas,#rules-wheel{
   width:auto;height:38px;justify-self:center;image-rendering:pixelated;pointer-events:none
 }
@@ -761,7 +762,7 @@ html[data-telegram] main{height:var(--tg-viewport-stable-height,100dvh)}
       <div><strong>Крути колесо</strong><span class="rules-prizes">После раунда за 5&nbsp;монет можно выиграть монеты, бонус или тестовый промокод.</span><span class="rules-cost">После раунда крути колесо за 5&nbsp;монет.</span></div>
     </li>
   </ul>
-  <button class="pixel-action" id="rules-done" type="button">Понятно</button>
+  <button class="pixel-action" id="rules-done" type="button">Играть</button>
 </div>
 
 <div class="control-hint"><span id="rank-notice" hidden>В рейтинге видны имя, аватар и рекорд.</span><span class="keyboard">Мышь или клавиши ← →</span><span class="touch">Двигай пальцем по полю</span></div></div></div>
@@ -1885,7 +1886,7 @@ function installWheel(){
 installWheel();
 function installRules(){
   const card=cover.querySelector('.card'),dialog=get('rules'),open=get('how-to-play');
-  const close=get('rules-close'),done=get('rules-done'),hearts=get('rules-hearts');
+  const close=get('rules-close'),play=get('rules-done'),hearts=get('rules-hearts');
   get('rules-gift').getContext('2d').drawImage(get('gift-icon'),0,0);
   drawDrop({x:9,y:13,box:16,bomb:true,tone:0},get('rules-bomb').getContext('2d'));
   get('rules-coin').getContext('2d').drawImage(coinArt,0,0);
@@ -1911,13 +1912,18 @@ function installRules(){
     draw();
   }
   open.onclick=()=>display(true);
-  close.onclick=done.onclick=()=>display(false);
+  close.onclick=()=>display(false);
+  play.onclick=()=>{
+    if(dialog.hidden||mode!=='intro'||cover.hidden)return;
+    display(false);
+    action.click();
+  };
   cover.addEventListener('click',e=>{if(e.target===cover&&!dialog.hidden)display(false)});
   dialog.addEventListener('keydown',e=>{
     if(e.key==='Escape'){e.preventDefault();display(false)}
-    if(e.key==='Tab'&&(e.shiftKey?e.target===close:e.target===done)){
+    if(e.key==='Tab'&&(e.shiftKey?e.target===close:e.target===play)){
       e.preventDefault();
-      (e.shiftKey?done:close).focus();
+      (e.shiftKey?play:close).focus();
     }
   });
 }
