@@ -514,6 +514,123 @@ html[data-telegram] main{height:var(--tg-viewport-stable-height,100dvh)}
   #snow-prizes .pw-window:not(:has(.pw-book[open])) .pw-continue{margin-top:3px}
 }
 
+/* The guide uses the same snowy frame as the start screen. */
+#how-to-play,.card[data-screen="rules"]>:not(.winter-trim,#rules){display:none}
+.card[data-screen="start"] :is(#action,#how-to-play){
+  display:block;margin-inline:auto;width:min(100%,184px)
+}
+.card[data-screen="start"] #how-to-play{margin-top:10px}
+#how-to-play:not(:hover):not(:active){--face:var(--orange-light);--shine:#ffd18a;--edge:#e78125}
+.card[data-screen="rules"] .ornament-gold{display:none}
+#overlay:has(.card[data-screen="rules"]){padding-block:89px 26px;touch-action:pan-y}
+.card[data-screen="rules"]{padding:42px calc(var(--post) + 22px) 36px}
+#rules-close{
+  position:absolute;top:36px;right:var(--post);padding:0;width:44px;
+  display:grid;place-items:center;background:transparent
+}
+#rules-close svg{
+  width:26px;height:26px;padding:6px;border-radius:4px;
+  background:var(--face,var(--orange));box-shadow:inset 0 2px var(--orange-shine),inset 0 -2px var(--orange-shadow)
+}
+#rules-title{
+  padding:0 28px;margin:2px 0 6px;font-size:clamp(21px,5.7cqw,26px);
+  color:#20463b;line-height:1.15;letter-spacing:-.025em
+}
+#rules-controls{max-width:none;margin:0 auto 7px;font-size:15px;line-height:1.35;text-wrap:balance}
+#rules-list{
+  margin:0 0 7px;padding:0;list-style:none;text-align:left;
+  font-size:15px;line-height:1.36;color:#41564b
+}
+#rules-list li{padding:12px 0;display:grid;grid-template-columns:42px 1fr;align-items:center;gap:14px;text-wrap:pretty}
+#rules-list li+li{border-top:1px solid #e8decb}
+#rules-list strong{display:block;color:#20463b;font-size:17px;line-height:1.24;margin-bottom:3px}
+#rules-list canvas,#rules-wheel{
+  width:auto;height:38px;justify-self:center;image-rendering:pixelated;pointer-events:none
+}
+#rules-wheel{width:42px;height:42px}
+#rules-hearts{display:inline-flex;vertical-align:middle;gap:2px;margin-left:3px}
+#rules-hearts svg{width:15px;height:15px;shape-rendering:crispEdges}
+#rules-done{width:min(100%,184px)}
+.rules-cost{display:none}
+@container (max-width:400px) or (max-height:750px){
+  .card[data-screen="rules"]{padding:38px calc(var(--post) + 16px) 30px}
+  #rules-close{top:32px;right:calc(var(--post) - 3px)}
+  #rules-controls,#rules-list{font-size:14px}
+  #rules-list li{gap:10px;grid-template-columns:36px 1fr;padding-block:10px}
+  #rules-list strong{font-size:16px}
+  #rules-wheel{width:36px;height:36px}
+  #rules-list canvas{height:34px}
+}
+@container (max-height:700px) or ((max-width:380px) and (max-height:800px)){
+  #overlay:has(.card[data-screen="rules"]){padding:78px 12px 5px}
+  .card[data-screen="rules"]{padding:34px calc(var(--post) + 12px) 24px}
+  #rules-close{top:28px}
+  #rules-controls,#rules-list{margin-bottom:4px;line-height:1.28}
+  #rules-title{margin:2px 0 4px;font-size:20px}
+  #rules-list li{padding-block:6px;grid-template-columns:30px 1fr;gap:9px}
+  #rules-list strong{font-size:15px;margin-bottom:1px}
+  #rules-list canvas{height:30px}
+  #rules-wheel{width:32px;height:32px}
+  #rules-hearts svg{width:12px;height:12px}
+  .rules-detail{display:none}
+}
+@container (max-height:565px) or ((max-width:345px) and (max-height:640px)){
+  .hud:has(~ #overlay .card[data-screen="rules"]){visibility:hidden}
+  #overlay:has(.card[data-screen="rules"]){padding:34px 9px 5px}
+  .card[data-screen="rules"]{padding-inline:calc(var(--post) + 10px)}
+  #rules-list{font-size:13px}
+  #rules-list li{gap:7px;padding-block:5px}
+}
+@container (max-height:470px){
+  #overlay:has(.card[data-screen="rules"]){padding:30px 10px 6px}
+  .card[data-screen="rules"] .winter-ornament{display:none}
+  #rules-close{top:24px}
+  .card[data-screen="rules"]{width:min(100%,730px);padding-top:29px}
+}
+@container (max-height:490px) and (max-width:350px){
+  #rules-list li{padding-block:3px}
+  #rules-controls,#rules-list{margin-bottom:1px}
+}
+@container (max-height:470px) and (min-width:500px){
+  #rules-list{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}
+  #rules-list li:nth-child(2){border:0}
+  #rules-list li{padding-block:7px}
+  #rules-list,#rules-controls{font-size:13px}
+  #rules-hearts{margin-left:1px}
+}
+@container (max-height:365px) and (min-width:500px){
+  .card[data-screen="start"]{
+    width:min(100%,640px);display:grid;grid-template-columns:1fr 146px;
+    align-items:center;gap:8px 18px;padding:30px calc(var(--post) + 17px) 26px
+  }
+  .card[data-screen="start"] .winter-ornament{display:none}
+  .card[data-screen="start"] :is(#desc,#title,.control-hint){grid-column:1;margin:0}
+  .card[data-screen="start"] #action{grid-area:1/2/3/3;align-self:start}
+  .card[data-screen="start"] #how-to-play{grid-area:2/2/4/3;align-self:end;margin-top:0}
+  #overlay:has(.card[data-screen="rules"]){padding-block:21px 3px}
+  .card[data-screen="rules"]{padding-block:28px 23px}
+  #rules-title{font-size:17px;margin:0 auto 2px}
+  #rules-close{top:16px}
+  #rules-controls,#rules-list{margin:0;line-height:1.22}
+  #rules-list li{padding-block:4px}
+  #rules-list strong{font-size:14px}
+  #rules-done{margin-top:3px}
+}
+@container (min-width:500px) and ((max-height:300px) or ((max-height:365px) and (max-width:565px))){
+  #overlay:has(.card[data-screen="rules"]){padding-block:20px 1px}
+  #rules-list strong{display:none}
+  .rules-prizes{display:none}
+  .rules-cost{display:inline}
+  #rules-list li{padding-block:4px;gap:6px;grid-template-columns:27px 1fr}
+  #rules-list canvas{height:26px}
+  #rules-wheel{width:27px;height:27px}
+  #rules-list{column-gap:13px}
+  .card[data-screen="rules"]{padding:24px calc(var(--post) + 6px) 20px}
+  #rules-title{display:inline;padding:0 10px 0 0}
+  #rules-controls{display:inline}
+  #rules-close{top:11px}
+}
+
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
@@ -616,7 +733,38 @@ html[data-telegram] main{height:var(--tg-viewport-stable-height,100dvh)}
     <button type="button" class="leader-link" id="leader-next">Дальше</button>
   </nav>
 </section>
-<button id="action" class="pixel-action">Играть</button><div class="control-hint"><span id="rank-notice" hidden>В рейтинге видны имя, аватар и рекорд.</span><span class="keyboard">Мышь или клавиши ← →</span><span class="touch">Двигай пальцем по полю</span></div></div></div>
+<button id="action" class="pixel-action">Играть</button>
+<button id="how-to-play" class="pixel-action" type="button" aria-haspopup="dialog" aria-controls="rules">Как играть</button>
+<div id="rules" role="dialog" aria-modal="true" aria-labelledby="rules-title" aria-describedby="rules-controls" hidden>
+  <button type="button" id="rules-close" aria-label="Закрыть правила">
+    <svg viewBox="0 0 15 15" aria-hidden="true" shape-rendering="crispEdges">
+      <path d="M1 1h3v2h2v2h3V3h2V1h3v3h-2v2h-2v3h2v2h2v3h-3v-2H9v-2H6v2H4v2H1v-3h2V9h2V6H3V4H1Z" fill="currentColor"/>
+    </svg>
+  </button>
+  <h2 id="rules-title">Как играть</h2>
+  <p id="rules-controls"><span class="touch">Двигай Макко пальцем<span class="rules-detail"> влево и вправо</span>.</span><span class="keyboard">Управляй Макко мышью или клавишами ← →.</span></p>
+  <ul id="rules-list">
+    <li>
+      <canvas id="rules-gift" width="18" height="19" aria-hidden="true"></canvas>
+      <div><strong>Лови подарки</strong>За подарок — 1&nbsp;очко. Каждые 25&nbsp;очков игра ускоряется.</div>
+    </li>
+    <li>
+      <canvas id="rules-bomb" width="18" height="22" aria-hidden="true"></canvas>
+      <div><strong>Береги жизни <span id="rules-hearts" role="img"></span></strong>Поймаешь бомбу или упустишь подарок — потеряешь жизнь.<span class="rules-detail"> Когда жизни закончатся, раунд завершится.</span></div>
+    </li>
+    <li>
+      <canvas id="rules-coin" width="12" height="19" aria-hidden="true"></canvas>
+      <div><strong>Собирай монетки</strong>Монетки копятся между раундами. За пропуск штрафа нет.</div>
+    </li>
+    <li>
+      <svg id="rules-wheel" viewBox="-150 -150 300 300" aria-hidden="true"></svg>
+      <div><strong>Крути колесо</strong><span class="rules-prizes">После раунда за 5&nbsp;монет можно выиграть монеты, бонус или тестовый промокод.</span><span class="rules-cost">После раунда крути колесо за 5&nbsp;монет.</span></div>
+    </li>
+  </ul>
+  <button class="pixel-action" id="rules-done" type="button">Понятно</button>
+</div>
+
+<div class="control-hint"><span id="rank-notice" hidden>В рейтинге видны имя, аватар и рекорд.</span><span class="keyboard">Мышь или клавиши ← →</span><span class="touch">Двигай пальцем по полю</span></div></div></div>
 <div id="snow-prizes" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pw-title" hidden>
  <div class="card pw-window" data-screen="prizes">
   <div class="winter-trim" aria-hidden="true">
@@ -1735,6 +1883,46 @@ function installWheel(){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)complete()});
 }
 installWheel();
+function installRules(){
+  const card=cover.querySelector('.card'),dialog=get('rules'),open=get('how-to-play');
+  const close=get('rules-close'),done=get('rules-done'),hearts=get('rules-hearts');
+  get('rules-gift').getContext('2d').drawImage(get('gift-icon'),0,0);
+  drawDrop({x:9,y:13,box:16,bomb:true,tone:0},get('rules-bomb').getContext('2d'));
+  get('rules-coin').getContext('2d').drawImage(coinArt,0,0);
+  // Reuse the actual wheel colours and pointer, without the small labels.
+  const mini=get('rules-wheel');
+  for(const node of get('snow-prizes').querySelector('.pw-wheel').children){
+    if(!node.classList.contains('pw-lamp'))mini.append(node.cloneNode(true));
+  }
+  mini.querySelectorAll('.pw-art').forEach(el=>el.remove());
+  mini.querySelectorAll('[class]').forEach(el=>el.removeAttribute('class'));
+  function display(show){
+    if(mode!=='intro'||cover.hidden)return;
+    if(show){
+      const count=wallet.queued.life?4:3;
+      hearts.setAttribute('aria-label',count+' жизни');
+      hearts.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><use href="#sw-heart"/></svg>'.repeat(count);
+    }
+    card.dataset.screen=show?'rules':'start';
+    dialog.hidden=!show;
+    cv.inert=show;
+    cover.scrollTop=0;
+    (show?close:open).focus({preventScroll:true});
+    draw();
+  }
+  open.onclick=()=>display(true);
+  close.onclick=done.onclick=()=>display(false);
+  cover.addEventListener('click',e=>{if(e.target===cover&&!dialog.hidden)display(false)});
+  dialog.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){e.preventDefault();display(false)}
+    if(e.key==='Tab'&&(e.shiftKey?e.target===close:e.target===done)){
+      e.preventDefault();
+      (e.shiftKey?done:close).focus();
+    }
+  });
+}
+installRules();
+
 if ('ResizeObserver' in window) new ResizeObserver(resize).observe(cv);
 else window.addEventListener('resize',resize);
 resize();
