@@ -599,6 +599,9 @@ html[data-telegram] main{height:var(--tg-viewport-stable-height,100dvh)}
   #rules-list,#rules-controls{font-size:13px}
   #rules-hearts{margin-left:1px}
 }
+@container (min-width:500px) and (max-width:565px) and (max-height:400px){
+  #rules-list li{padding-block:4px}
+}
 @container (max-height:365px) and (min-width:500px){
   .card[data-screen="start"]{
     width:min(100%,640px);display:grid;grid-template-columns:1fr 146px;
@@ -755,7 +758,7 @@ html[data-telegram] main{height:var(--tg-viewport-stable-height,100dvh)}
     </li>
     <li>
       <canvas id="rules-coin" width="12" height="19" aria-hidden="true"></canvas>
-      <div><strong>Собирай монетки</strong>Монетки копятся между раундами. За пропуск штрафа нет.</div>
+      <div><strong>Собирай монетки</strong>Монетка раз в 10–30 подарков. Баланс сохраняется.<span class="rules-detail"> За пропуск штрафа нет.</span></div>
     </li>
     <li>
       <svg id="rules-wheel" viewBox="-150 -150 300 300" aria-hidden="true"></svg>
@@ -868,7 +871,12 @@ coinPixels.forEach((row,y)=>[...row].forEach((pixel,x)=>{
 }));
 // Before the first spin the existing numeric balance is sufficient. Thereafter
 // a single local write commits balance, prizes and pending bonuses together.
-const coinKey='winter-gifts-coins-v1', walletKey='winter-gifts-wheel-v1', coinChance=.05;
+const coinKey='winter-gifts-coins-v1', walletKey='winter-gifts-wheel-v1';
+const minCoinGap=10, maxCoinGap=30;
+let giftsUntilCoin=0;
+function nextCoinGap(){
+  return minCoinGap+Math.floor(Math.random()*(maxCoinGap-minCoinGap+1));
+}
 const prizeTable=[
   {art:'coin',badge:'+2',title:'Две монеты',coins:2,color:'#ffedb2'},
   {art:'ticket',badge:'−10%',title:'Скидка 10%',discount:10,color:'#ffcecd'},
@@ -1214,7 +1222,7 @@ leaderMore.onclick=()=>{
 get('leader-prev').onclick=()=>loadLeaders(rankedRound,rankedRound.page-1);
 get('leader-next').onclick=()=>loadLeaders(rankedRound,rankedRound.page+1);
 
-function start(bonuses={}){x=w/2;vx=0;beginLives(bonuses);bursts=[];endingDelay=0;endingReason='';knockAge=0;knockDir=1;heroAction='';heroAge=0;heroFacing=1;runUntil=0;snowDust=[];nextSnow=0;snowIndex=0;updateLives();get('hit').hidden=true;hitUntil=0;keys.clear();pointer=null;target=null;items=[];coinDrops=[];roundCoins=0;elapsed=0;until=.38;lastZone=-1;wavesWithoutBomb=0;giftsMade=0;openingSide=Math.random()<.5?0:4;points=0;drawHudNumber(score,0);active();openRankedRound()}
+function start(bonuses={}){x=w/2;vx=0;beginLives(bonuses);bursts=[];endingDelay=0;endingReason='';knockAge=0;knockDir=1;heroAction='';heroAge=0;heroFacing=1;runUntil=0;snowDust=[];nextSnow=0;snowIndex=0;updateLives();get('hit').hidden=true;hitUntil=0;keys.clear();pointer=null;target=null;items=[];coinDrops=[];roundCoins=0;elapsed=0;until=.38;lastZone=-1;wavesWithoutBomb=0;giftsMade=0;giftsUntilCoin=nextCoinGap();openingSide=Math.random()<.5?0:4;points=0;drawHudNumber(score,0);active();openRankedRound()}
 function halt(){if(mode!=='play')return;mode='pause';vx=0;keys.clear();pointer=null;target=null;screen('Передышка','Пауза','Подарки подождут. Продолжай, когда будешь готова.','Продолжить')}
 function finish(reason){
   mode='end';vx=0;
@@ -1306,15 +1314,16 @@ function openLanes(forGift=false){
     !coinDrops.some(c=>c.zone===z && (!forGift || c.y+c.speed*.60<catchY()+16)));
 }
 function dropCoins(gifts,tail){
-  // One independent roll per gift. Prefer a bonus on the way to the gift.
-  // If the route is crowded the coin follows its gift down the same lane.
+  // Count every spawned gift, even in a multi-gift wave. Catching or
+  // missing an item and crossing a difficulty threshold never reset the gap.
   for(let n=0;n<gifts.length;n++){
-    if(Math.random()>=coinChance)continue;
+    giftsUntilCoin--;
+    if(giftsUntilCoin>0)continue;
+    giftsUntilCoin=nextCoinGap();
     const gift=gifts[n], previous=gifts[n-1]||tail;
     const box=gift.box, from=previous?.x??x;
     const options=[];
     for(const zone of openLanes()){
-      if(giftsMade<3 && (zone===0 || zone===4))continue;
       const px=laneX(zone,0,box);
       const lead=.14+Math.abs(gift.x-px)/runnerSpeed();
       const arrival=gift.arrival-lead;
